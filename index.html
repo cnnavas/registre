@@ -32,10 +32,45 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px s
 #clkBtn.res{background:var(--ok)}
 #clkBox{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
 #pz{font-size:13px;font-weight:700;color:#b87400;min-height:15px}
-#ivrow{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f6fafd;border-bottom:1px solid var(--line);overflow-x:auto}
-#ivrow b{font-size:12px;color:var(--mut);white-space:nowrap}
-#ivrow button{min-height:34px;padding:0 11px;border-radius:999px;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:14px;white-space:nowrap}
-#ivrow button.on{background:var(--pool);color:#fff;border-color:var(--pool)}
+#bbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f6fafd;border-bottom:1px solid var(--line)}
+#bbar .bn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+#bbar .bn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bbar .bn span{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bbar button{min-height:40px;padding:0 12px;border-radius:12px;font-size:15px;white-space:nowrap}
+#bbar button.go{background:var(--ok)}
+#pin{flex:0 0 auto;padding:3px 8px;background:#fff8e1;border-bottom:1px solid #f0d98a;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#pin .ph{min-width:0;display:flex;align-items:center;gap:8px;font-size:14px}
+#pin .ph b{font-size:16px}
+#pin .ph .sp1{flex:1;min-width:0;color:#5b4a00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pin button{flex:0 0 auto;width:auto;min-width:40px;min-height:32px;padding:0 9px;border-radius:10px;font-size:13px}
+#pin .ph .sp1{min-width:0;flex:1 1 0}
+#pin .pl{display:flex;gap:6px;overflow-x:auto;font-variant-numeric:tabular-nums}
+#pin .pl span{background:#fff;border:1px solid #f0d98a;border-radius:8px;padding:1px 6px;font-size:13px;font-weight:700;white-space:nowrap}
+#pin .pl span.bst{background:var(--ok);color:#fff;border-color:var(--ok)}
+#pin .pl span small{font-weight:400;color:#8a7400;margin-right:3px}
+.tile{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tile .lv{display:flex;align-items:center;justify-content:center;gap:3px;font-variant-numeric:tabular-nums;font-weight:700;min-height:1em;white-space:nowrap}
+.tile .lv.run{color:var(--pool)}.tile .lv.wait{color:#b87400}.tile .lv.done{color:var(--ok)}
+.tile .lv.none .ic,.tile .lv.done .ic{display:none}
+.lv .ic{display:inline-block;flex:0 0 auto;width:.95em;height:.95em;border:2px solid currentColor;border-radius:50%;position:relative}
+.lv .ic::after{content:"";position:absolute;left:50%;top:8%;width:2px;height:42%;margin-left:-1px;background:currentColor;border-radius:1px;transform-origin:50% 100%;animation:spin 1s linear infinite}
+.lv.wait .ic::after{animation:none;transform:rotate(200deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tile.l1 .lv.run,.tile.l2 .lv.run,.tile.l3 .lv.run{color:#0b3d66}
+#grid.lite .sp{display:none}
+#grid.lite .tile{padding:2px 2px 4px}
+#grid.lite .tile .ct{margin:0}
+#grid.lite .tile .bar{height:4px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.fr{display:flex;gap:8px;align-items:flex-end}.fr>*{flex:1}
+.stp{display:flex;gap:6px}.stp button{flex:0 0 auto;min-width:54px;min-height:46px}
+.orow{display:grid;grid-template-columns:minmax(72px,1fr) 3fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.orow b{font-size:15px}
+.orow .chips{gap:5px}.orow .chip{min-height:38px;padding:0 10px;border-width:2px;font-size:15px}
+.hint{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.prow{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.prow.hd{font-size:12px;color:var(--mut);font-weight:700}
+
 .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .pad{padding:14px;overflow:auto;display:grid;gap:12px;align-content:start}
 h2{margin:0;font-size:22px}
@@ -76,7 +111,7 @@ body.minus #minus{background:var(--bad);color:#fff}
 table{width:100%;border-collapse:collapse}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-body.tv #bar,body.tv #menuBtn,body.tv #newBtn,body.tv #clkBtn,body.tv #ivrow{display:none}
+body.tv #bar,body.tv #menuBtn,body.tv #newBtn,body.tv #clkBtn,body.tv #bbar,body.tv #pin{display:none}
 .edl{border:2px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;background:#fff}
 .edl.sel{border-color:var(--pool);background:#f2f8fe}
 .edl .hd{display:flex;align-items:center;gap:8px}
@@ -106,6 +141,9 @@ body.tv .tile{pointer-events:none}
 <section id="v-home" class="view pad hide">
   <h2>Sessions obertes</h2>
   <div id="homeList" class="pad" style="padding:0"></div>
+  <h2 style="margin-top:18px">Sessions anteriors</h2>
+  <p class="lbl" style="margin:0 0 6px">Sessions tancades: toca'n una per veure els resultats o reobrir-la.</p>
+  <div id="histList" class="pad" style="padding:0"></div>
   <button id="newBtn">＋ Nova sessió</button>
   <button id="cfgBtn" class="sec">⚙ Connexió</button>
   <p class="lbl" id="homeNote"></p>
@@ -132,7 +170,8 @@ body.tv .tile{pointer-events:none}
 
 <section id="v-count" class="view hide">
   <div id="chrono"><div id="clkBox"><span id="clk">0:00:00</span><span id="pz"></span></div><button id="clkBtn">▶ INICIAR</button></div>
-  <div id="ivrow"></div>
+  <div id="bbar"></div>
+  <div id="pin" class="hide"></div>
   <div id="grid"></div>
   <div id="bar">
     <button id="undo" class="sec">↶ Desfer</button>
@@ -154,9 +193,12 @@ body.tv .tile{pointer-events:none}
 
 <section id="v-res" class="view pad hide">
   <h2>Resultats</h2>
+  <div id="resBlk" class="chips"></div>
   <div class="card" style="padding:4px 8px"><table><thead><tr><th>Nedador</th><th class="n">Reps</th><th class="n">Treball</th><th class="n">Descans</th><th class="n">Millor</th></tr></thead><tbody id="resBody"></tbody></table></div>
+  <button id="kmBtn" class="sec" type="button" style="width:100%;margin-bottom:6px"></button>
   <p id="resTot" class="lbl"></p>
   <div class="row"><button id="saveBtn" style="flex:1">Desar resum al Sheet</button><button id="backBtn" class="sec" style="flex:1">Tornar</button></div>
+  <button id="reopenBtn" class="sec hide" type="button" style="width:100%;margin-top:6px">Reobrir aquesta sessió per seguir comptant</button>
 </section>
 
 <div id="menu" class="hide"><div class="sheet" id="menuSheet"></div></div>
@@ -274,6 +316,49 @@ function buildPicker(host, selected) {
   if (others.length) mk(others, 'Altres federats (' + others.length + ')', false);
 }
 
+/* ---------- metres: per defecte els del nedador que més fa ---------- */
+let kmSel = 'max';   // 'max' | 'all' | clau d'un nedador
+const metersOf = (k, m) => (m.reps[k] || []).reduce((p, x) => { const b = blockById(x[2]); return p + (b ? b.m : sess.metres); }, 0);
+function kmInfo(m, ks) {
+  const arr = ks.map(k => metersOf(k, m));
+  if (kmSel === 'all') return { v: arr.reduce((p, c) => p + c, 0), lab: 'tots sumats', short: 'tots' };
+  if (kmSel !== 'max' && ks.indexOf(kmSel) >= 0) return { v: metersOf(kmSel, m), lab: nm(kmSel), short: nm(kmSel) };
+  return { v: Math.max(0, ...arr), lab: 'el que més fa', short: 'màx.' };
+}
+const fmtKm = v => (v / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 2 }) + ' km';
+function kmPicker() {
+  if (!sess) return;
+  const sh = $('menuSheet'); sh.replaceChildren();
+  sh.appendChild(h('b', null, 'Quins metres vols veure?'));
+  const m = model(), ks = visibleKeys(m);
+  const opt = (lab, val) => { const b = h('button', kmSel === val ? '' : 'sec', lab); b.type = 'button'; b.onclick = () => { kmSel = val; closeMenu(); if (view === 'res') renderRes(); else renderGrid(); }; sh.appendChild(b); };
+  opt('El nedador que més fa (per defecte)', 'max');
+  opt('Tots els nedadors sumats', 'all');
+  sh.appendChild(h('p', 'hint', 'O només un nedador:'));
+  const ch = h('div', 'chips'); sh.appendChild(ch);
+  ks.forEach(k => { const c = h('button', 'chip', nm(k) + ' · ' + fmtKm(metersOf(k, m))); c.type = 'button'; c.setAttribute('aria-pressed', kmSel === k); c.onclick = () => { kmSel = k; closeMenu(); if (view === 'res') renderRes(); else renderGrid(); }; ch.appendChild(c); });
+  const c = h('button', 'sec', 'Tancar'); c.onclick = closeMenu; sh.appendChild(c);
+  $('menu').classList.remove('hide');
+}
+$('sub').addEventListener('click', () => { if (view === 'count' && MODE !== 'tv') kmPicker(); });
+$('kmBtn').onclick = kmPicker;
+
+/* ---------- sessions anteriors (tancades) ---------- */
+let hist = [];
+function rememberHist(s) { hist = hist.filter(x => x.id !== s.id); hist.unshift({ id: s.id, nom: s.nom, data: s.data, estat: s.estat || 'tancada' }); LS.s('cnn_hist', hist); }
+async function openOld(id) {
+  try {
+    const r = await api('get', id);
+    if (!r.session) { msg('No trobo aquesta sessió.'); return; }
+    normSess(r.session);
+    const i = sessions.findIndex(x => x.id === id); if (i >= 0) sessions[i] = r.session; else sessions.push(r.session);
+    LS.s('cnn_sessions', sessions);
+    sess = r.session; LS.s('cnn_sess', null); srvReps = r.reps || {}; srvOut = r.out || {}; LS.s('cnn_srv_' + id, { reps: srvReps, out: srvOut });
+    kmSel = 'max'; resBlk = '*'; pinK = null;
+    renderRes(); show('res');
+  } catch (e) { msg('Cal connexió per veure sessions anteriors.', 5000); }
+}
+
 /* ---------- inici ---------- */
 function renderHome() {
   const host = $('homeList'); host.replaceChildren();
@@ -284,6 +369,11 @@ function renderHome() {
     b.onclick = () => openSession(s.id);
     host.appendChild(b);
   }
+  const hh = $('histList'); hh.replaceChildren();
+  const open = new Set(sessions.map(x => x.id));
+  const old = hist.filter(x => !open.has(x.id));
+  if (!old.length) hh.appendChild(h('p', 'lbl', offline ? 'Sense connexió.' : 'Encara no n\'hi ha cap.'));
+  old.forEach(x => { const b = h('button', 'sec', '📊 ' + x.nom + ' · ' + x.data + (x.estat === 'tancada' ? '' : ' · ' + x.estat)); b.style.cssText = 'text-align:left;min-height:56px;margin-bottom:6px'; b.onclick = () => openOld(x.id); hh.appendChild(b); });
   $('homeNote').textContent = offline ? 'Sense connexió: només es poden obrir sessions ja carregades.' : '';
   $('title').firstChild.nodeValue = 'Registre CN Navàs'; $('sub').textContent = '';
   show('home');
@@ -310,7 +400,7 @@ $('createBtn').onclick = async () => {
 function openSession(id) {
   sess = sessions.find(s => s.id === id) || null; if (!sess) return renderHome();
   normSess(sess);
-  LS.s('cnn_sess', id); const sv = LS.g('cnn_srv_' + id, {}); srvReps = sv.reps || {}; srvOut = sv.out || {}; undoStack.length = 0; warnedNoClock = false;
+  LS.s('cnn_sess', id); const sv = LS.g('cnn_srv_' + id, {}); srvReps = sv.reps || {}; srvOut = sv.out || {}; undoStack.length = 0; warnedNoClock = false; pinK = null; warnedBlk = {};
   $('title').firstChild.nodeValue = sess.nom; $('sub').textContent = sess.data;
   show('count'); updClock(); refresh();
 }
@@ -323,7 +413,7 @@ async function refresh() {
     if (r.session) {
       sess = r.session; normSess(sess);
       const i = sessions.findIndex(s => s.id === sess.id); if (i >= 0) sessions[i] = sess; LS.s('cnn_sessions', sessions);
-      if (r.session.estat === 'tancada' && MODE !== 'tv') { msg('Aquesta sessió ja està tancada.'); }
+      if (r.session.estat === 'tancada' && MODE !== 'tv') { msg('Aquesta sessió està tancada: menú → Resultats, o reobre-la des de Sessions anteriors.', 6000); }
     }
     srvReps = r.reps || {}; srvOut = r.out || {}; LS.s('cnn_srv_' + sess.id, { reps: srvReps, out: srvOut });
   } catch (e) { if (e.auth) authBad = true; else offline = true; }
@@ -334,28 +424,67 @@ function normSess(x) {
   if (!x.lay || typeof x.lay !== 'object') x.lay = {};
   if (!Array.isArray(x.lay.lanes)) x.lay.lanes = [];
   if (!Array.isArray(x.lay.det)) x.lay.det = [];
-  x.lay.iv = Number(x.lay.iv) || 0;
+  if (!Array.isArray(x.blocs)) x.blocs = [];
+  x.blocs.forEach(b => { if (!b.off || typeof b.off !== 'object') b.off = {}; if (b.ini === undefined) b.ini = null; b.iv = Number(b.iv) || 0; b.n = Number(b.n) || 0; b.m = Number(b.m) || x.metres || 100; });
   return x;
 }
 /* tiempo efectivo: sin las pausas */
 function pausedUpTo(ts) { let p = 0; for (const q of sess.paus) { const end = q[1] || Date.now(); if (ts > q[0]) p += Math.min(ts, end) - q[0]; } return p; }
 const eff = ts => sess.inici ? ts - sess.inici - pausedUpTo(ts) : null;
 const isPaused = () => sess.paus.length && !sess.paus[sess.paus.length - 1][1];
-const iv = () => sess.lay.iv || 0;
 const isDet = k => sess.lay.det.indexOf(k) >= 0;
-function lastResumeAfter(ts) { let r = 0; for (const q of sess.paus) if (q[1] && q[1] > ts) r = Math.max(r, q[1]); return r; }
+function actBlock() { for (let i = sess.blocs.length - 1; i >= 0; i--) if (!sess.blocs[i].closed) return sess.blocs[i]; return null; }
+const blockById = id => sess.blocs.find(b => b.id === id) || null;
+
+/**
+ * Càlcul de parcials. arr = arribades d'UN nedador en ordre: [{t, b, dp}] (t en ms efectius, b = id de bloc, dp = sortida mesurada).
+ * Per cada bloc amb hora de sortida (ini): sortida programada = ini + retard del nedador + (rep-1)·interval;
+ * si ha arribat més tard que la sortida programada, surt en arribar (descans 0).
+ * Retorna [{cy, tr, de, dp, est, rep}] en ms. (MATEIX ALGORISME que Code.gs: cal mantenir-los iguals.)
+ */
+function derive(blocs, key, arr) {
+  const by = {}; (blocs || []).forEach(b => { by[b.id] = b; });
+  const cnt = {}, lastIn = {};
+  let prev = null;
+  return arr.map(a => {
+    const g = a.b || '';
+    const i = cnt[g] || 0;
+    cnt[g] = i + 1;
+    if (a.t == null) return { cy: null, tr: null, de: null, dp: null, est: false, rep: i + 1 };
+    const b = g ? by[g] : null;
+    const pin = lastIn[g] == null ? null : lastIn[g];
+    let dp = null, est = false;
+    if (a.dp != null) dp = a.dp;
+    else if (b && b.ini != null) {
+      const sched = b.ini + ((b.off && b.off[key]) || 0) + i * (b.iv || 0);
+      dp = pin != null ? Math.max(sched, pin) : sched;
+      est = true;
+    }
+    let tr = dp != null ? a.t - dp : null;
+    if (tr != null && tr <= 0) { tr = null; dp = null; est = false; }
+    const de = dp != null ? (pin != null ? Math.max(0, dp - pin) : 0) : null;
+    const cy = pin != null ? a.t - pin : (tr != null ? tr : (prev != null ? a.t - prev : a.t));
+    lastIn[g] = a.t; prev = a.t;
+    return { cy: cy, tr: tr, de: de, dp: dp, est: est, rep: i + 1 };
+  });
+}
+let LM = null;   // darrer model calculat (per al rellotge de les caselles)
 function model() {
   const reps = {}, out = {};
   for (const k in srvReps) reps[k] = srvReps[k].slice();
   for (const k in srvOut) out[k] = srvOut[k];
   for (const e of queue) {
     if (!sess || e.sid !== sess.id) continue;
-    if (e.x === 'S') { out[e.k] = [e.ts, e.dp, e.de]; continue; }
+    if (e.x === 'S') { out[e.k] = [e.ts, e.t]; continue; }
     if (e.x === 'X') { delete out[e.k]; continue; }
     const a = reps[e.k] || (reps[e.k] = []);
-    if (e.d > 0) { a.push([e.ts, e.sp, e.tr, e.de, e.dp, e.est ? 1 : 0]); delete out[e.k]; } else a.pop();
+    if (e.d > 0) { a.push([e.ts, e.t == null ? null : e.t, e.b || '', out[e.k] ? out[e.k][1] : null]); delete out[e.k]; } else a.pop();
   }
   return { reps, out };
+}
+function derived(k, m) {
+  const a = (m || model()).reps[k] || [];
+  return derive(sess.blocs, k, a.map(x => ({ t: x[1], b: x[2], dp: x[3] })));
 }
 const cnt = (k, m) => (((m || model()).reps)[k] || []).length;
 function visibleKeys(m) {
@@ -392,14 +521,16 @@ function renderGrid() {
       const x = document.createElement('span'); x.className = 'nm'; x.textContent = nm(k);
       const b = document.createElement('span'); b.className = 'ct'; b.textContent = n;
       const c = document.createElement('span'); c.className = 'sp';
-      if (m.out[k]) c.textContent = '▶ nada'; else if (n) { const q = a[n - 1]; c.textContent = fmtSp(q[2] != null ? q[2] : q[1]); }
+      if (n) { const dd = derived(k, m), q = dd[dd.length - 1]; const v = q.tr != null ? q.tr : q.cy; c.textContent = v != null ? fmtSp(v, 1) : ''; }
+      const lv = document.createElement('span'); lv.className = 'lv none'; lv.dataset.k = k;
+      const ic = document.createElement('i'); ic.className = 'ic'; const tx = document.createElement('b'); tx.className = 'tx'; lv.append(ic, tx);
       const d = document.createElement('i'); d.className = 'bar'; const e = document.createElement('b'); e.style.width = Math.max(0, Math.min(100, n / sess.objectiu * 100)) + '%'; d.appendChild(e);
-      t.append(x, b, c, d); lt.appendChild(t);
+      t.append(x, b, c, lv, d); lt.appendChild(t);
     }
     lane.appendChild(lt); g.appendChild(lane);
   }
-  $('sub').textContent = sess.data + ' · ' + nsw + ' nedadors · ' + (total * sess.metres / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 1 }) + ' km';
-  fit(); setSync(); renderIv();
+  { const ki = kmInfo(m, visibleKeys(m)); $('sub').textContent = sess.data + ' · ' + nsw + ' nedadors · ' + fmtKm(ki.v) + ' (' + ki.short + ') ▾'; }
+  LM = m; fit(); setSync(); renderBar(); renderPin(); updLive();
 }
 function fit() {
   const g = $('grid'); if (!g || view !== 'count') return;
@@ -424,10 +555,20 @@ function fit() {
     l.style.height = (rows * th + GAP * (rows - 1) + (l.querySelector('.ln') ? LBL : 0)) + 'px';
     const lt = l.querySelector('.lt'); lt.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; lt.style.gridAutoRows = th + 'px';
   });
-  const cfs = Math.max(20, Math.min(th * .42, tw * .40)), nfs = Math.max(12, Math.min(th * .15, tw * .15)), sfs = Math.max(11, Math.min(th * .14, tw * .14));
+  const lite = th < 74;
+  let nfs, sfs, lfs, cfs;
+  if (lite) {   // nom + comptador + rellotge han de cabre sempre dins l'alçada de la casella
+    const inner = th - 8;
+    nfs = Math.max(10, Math.min(inner * .24, tw * .15)); lfs = Math.max(10, Math.min(inner * .24, tw * .17)); sfs = 11;
+    cfs = Math.max(14, Math.min(inner - nfs - lfs - 3, tw * .40));
+  } else {
+    cfs = Math.max(20, Math.min(th * .42, tw * .40)); nfs = Math.max(12, Math.min(th * .15, tw * .15)); sfs = Math.max(11, Math.min(th * .14, tw * .14)); lfs = Math.max(11, Math.min(th * .15, tw * .17));
+  }
   g.querySelectorAll('.ct').forEach(x => x.style.fontSize = cfs + 'px');
   g.querySelectorAll('.nm').forEach(x => x.style.fontSize = nfs + 'px');
   g.querySelectorAll('.sp').forEach(x => x.style.fontSize = sfs + 'px');
+  g.querySelectorAll('.lv').forEach(x => x.style.fontSize = lfs + 'px');
+  g.classList.toggle('lite', lite);
 }
 addEventListener('resize', fit);
 
@@ -460,55 +601,269 @@ function saveLayout() {
   persistSess(); LS.s('cnn_lay_last', sess.lay);
   cmdQ = cmdQ.filter(c => !(c.a === 'setLayout' && c.p[0] === sess.id)); cmdQ.push({ a: 'setLayout', p: [sess.id, JSON.stringify(sess.lay)] }); LS.s('cnn_cmd', cmdQ); flush();
 }
-/* interval de sortida */
-const IVS = [['Lliure', 0], ['1\'20\'\'', 80000], ['1\'25\'\'', 85000], ['1\'30\'\'', 90000], ['1\'40\'\'', 100000], ['2\'00\'\'', 120000]];
-function renderIv() {
-  const row = $('ivrow'); if (!row || !sess) return;
-  row.replaceChildren();
-  const l = document.createElement('b'); l.textContent = 'Sortida'; row.appendChild(l);
-  let known = false;
-  for (const [t, v] of IVS) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = iv() === v ? 'on' : ''; if (iv() === v) known = true;
-    b.onclick = () => setIv(v); row.appendChild(b);
+/* ---------- rellotge de cada casella ---------- */
+function liveFor(k, m, ne) {
+  if (ne == null) return { kind: 'none', txt: '' };
+  const a = m.reps[k] || [], o = m.out[k];
+  if (o && o[1] != null) return { kind: 'run', txt: fmtSp(ne - o[1], 1) };
+  const b = actBlock();
+  if (b) {
+    if (b.ini == null) return { kind: 'none', txt: '' };
+    const mine = a.filter(x => x[2] === b.id);
+    if (b.n > 0 && mine.length >= b.n) return { kind: 'done', txt: '✓' };
+    const lastT = mine.length ? mine[mine.length - 1][1] : null;
+    const sched = b.ini + (b.off[k] || 0) + mine.length * (b.iv || 0);
+    const dep = lastT != null ? Math.max(sched, lastT) : sched;
+    const d = ne - dep;
+    return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 1) } : { kind: 'run', txt: fmtSp(d, 1) };
   }
-  const c = document.createElement('button'); c.type = 'button'; c.textContent = known ? '✎' : '✎ ' + fmtSp(iv()); c.className = known ? '' : 'on';
-  c.onclick = () => { const v = prompt('Interval de sortida (mm:ss), p. ex. 1:35', iv() ? fmtSp(iv()) : '1:30'); if (v == null) return; const mm = /^(\d+):(\d{1,2})$/.exec(v.trim()); if (!mm) { msg('Format mm:ss'); return; } setIv((+mm[1] * 60 + +mm[2]) * 1000); };
-  row.appendChild(c);
+  const last = a.length ? a[a.length - 1][1] : null;
+  return { kind: 'run', txt: fmtSp(ne - (last != null ? last : 0), 1) };
 }
-function setIv(v) { if (!sess || MODE === 'tv') return; sess.lay.iv = v; saveLayout(); renderIv(); msg(v ? 'Sortida: ' + fmtSp(v) + ' · es calculen treball i descans' : 'Sortida lliure: només el cicle de cada 100', 2500); }
+function nowEff() { return (sess && sess.inici && !sess.final) ? eff(Date.now()) : null; }
+function updLive() {
+  if (!sess || view !== 'count' || !LM) return;
+  const ne = nowEff();
+  document.querySelectorAll('#grid .lv').forEach(el => {
+    const L = liveFor(el.dataset.k, LM, ne);
+    const cl = 'lv ' + L.kind; if (el.className !== cl) el.className = cl;
+    const tx = el.lastChild; if (tx.textContent !== L.txt) tx.textContent = L.txt;
+  });
+  updBar(ne);
+}
+setInterval(updLive, 100);
+
+/* ---------- blocs de la sessió ---------- */
+function pushBlocks() {
+  persistSess();
+  cmdQ = cmdQ.filter(c => !(c.a === 'saveBlocks' && c.p[0] === sess.id));
+  cmdQ.push({ a: 'saveBlocks', p: [sess.id, JSON.stringify(sess.blocs)] }); LS.s('cnn_cmd', cmdQ); flush();
+}
+const fmtIv = ms => ms ? fmtSp(ms) : 'lliure';
+const autoName = st => st.n + 'x' + st.m + (st.iv ? ' S/' + fmtSp(st.iv) : '');
+/** 1:45 · 1,45 · 1'45 · 105 (segons) → ms */
+function parseMS(v) {
+  const t = String(v).trim().replace(/[’′`´]/g, "'");
+  let m = /^(\d+)\s*[:'.,]\s*(\d{1,2})\s*(?:''|")?$/.exec(t);
+  if (m) return (+m[1] * 60 + +m[2]) * 1000;
+  m = /^(\d+)\s*(?:''|"|s)?$/.exec(t);
+  if (m) return +m[1] * 1000;
+  return null;
+}
+function renderBar() {
+  const row = $('bbar'); if (!row || !sess) return;
+  row.replaceChildren();
+  const b = actBlock();
+  const mk = (t, fn, cls) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.className = cls || 'sec'; x.onclick = fn; row.appendChild(x); return x; };
+  const bn = document.createElement('div'); bn.className = 'bn';
+  const l1 = document.createElement('b'); l1.textContent = b ? b.nom : 'Sense bloc · compta lliure';
+  const l2 = document.createElement('span'); l2.id = 'bst';
+  bn.append(l1, l2); row.appendChild(bn);
+  if (MODE === 'tv') return;
+  if (b && b.ini == null) mk('▶ SORTIDA', startBlock, 'go');
+  if (b) mk('✎', () => blockPanel(b.id), 'sec');
+  mk('＋ Bloc', () => blockPanel(null), 'sec');
+  updBar(nowEff());
+}
+function updBar(ne) {
+  const st = $('bst'); if (!st || !sess) return;
+  const b = actBlock(); let tx = '';
+  if (!b) tx = 'prem ＋ Bloc per configurar-ne un';
+  else if (b.ini == null) tx = 'sense hora de sortida · prem ▶ SORTIDA quan surtin';
+  else if (ne == null) tx = 'cronòmetre aturat';
+  else {
+    const dt = ne - b.ini;
+    if (dt < 0) tx = 'surt en ' + fmtSp(-dt, 1);
+    else if (b.iv > 0) { const r = Math.floor(dt / b.iv) + 1; tx = r > b.n ? 'últim cicle fet · ' + fmtSp(dt - (b.n - 1) * b.iv, 1) : 'Sortida ' + r + '/' + b.n + ' · ' + fmtSp(dt - (r - 1) * b.iv, 1) + ' de ' + fmtSp(b.iv); }
+    else tx = 'temps de bloc ' + fmtSp(dt, 1);
+  }
+  if (st.textContent !== tx) st.textContent = tx;
+}
+function startBlock() {
+  const b = actBlock(); if (!b || !sess || MODE === 'tv') return;
+  const now = Date.now();
+  if (sess.final) { msg('El cronòmetre està aturat.'); return; }
+  if (!sess.inici) { sess.inici = now; addCmd({ a: 'start', p: [sess.id, now] }); }
+  if (isPaused()) { msg('El cronòmetre està en pausa: prem REPRENDRE.'); return; }
+  b.ini = eff(now); pushBlocks(); buzz(60); renderGrid(); updClock(); msg('Sortida del bloc: ' + b.nom, 2500);
+}
+function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+const OFFS = [0, 5, 10, 15, 20];
+/** Retards de sortida per nedador (−5, −10…): s'editen abans, durant i després del bloc */
+function offEditor(b, host) {
+  host.replaceChildren();
+  const keys = lanesFor(model()).flatMap(l => l.ks);
+  for (const k of keys) {
+    const row = h('div', 'orow'); row.appendChild(h('b', null, nm(k)));
+    const chips = h('div', 'chips'); const cur = Math.round((b.off[k] || 0) / 1000);
+    const setOff = s => { if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); offEditor(b, host); };
+    for (const s of OFFS) { const c = h('button', 'chip', s ? '−' + s : '0'); c.type = 'button'; c.setAttribute('aria-pressed', cur === s); c.onclick = () => setOff(s); chips.appendChild(c); }
+    const cu = h('button', 'chip', OFFS.indexOf(cur) < 0 ? '−' + cur : '✎'); cu.type = 'button'; cu.setAttribute('aria-pressed', OFFS.indexOf(cur) < 0);
+    cu.onclick = () => { const v = prompt('Retard de sortida de ' + nm(k) + ' en segons (p. ex. 7)', cur || ''); if (v == null) return; const n = parseFloat(String(v).replace(',', '.').replace('−', '').replace('-', '')); if (isNaN(n) || n < 0) { msg('Escriu un nombre de segons.'); return; } setOff(Math.round(n)); };
+    chips.appendChild(cu); row.appendChild(chips); host.appendChild(row);
+  }
+}
+/** Panell per crear (id=null) o editar un bloc */
+function blockPanel(id) {
+  if (MODE === 'tv') return;
+  const edit = id ? blockById(id) : null;
+  const ref = edit || actBlock() || sess.blocs[sess.blocs.length - 1] || null;
+  const st = { nom: edit ? edit.nom : '', n: edit ? edit.n : (ref ? ref.n : 10), m: edit ? edit.m : sess.metres, iv: edit ? edit.iv : (ref ? ref.iv : 90000), custom: !!edit };
+  const sh = $('menuSheet'); sh.replaceChildren();
+  sh.appendChild(h('b', null, edit ? 'Editar bloc' : 'Nou bloc'));
+  const live = () => { if (!edit) return; edit.nom = st.nom.trim() || autoName(st); edit.n = st.n; edit.m = st.m; edit.iv = st.iv; pushBlocks(); renderGrid(); };
+  // nom
+  const fNom = h('label', 'fld', 'Nom del bloc'); const iNom = document.createElement('input'); iNom.value = edit ? edit.nom : ''; iNom.placeholder = autoName(st);
+  iNom.oninput = () => { st.nom = iNom.value; st.custom = true; };
+  iNom.onchange = live; fNom.appendChild(iNom); sh.appendChild(fNom);
+  // reps i metres
+  const fr = h('div', 'fr');
+  const fN = h('label', 'fld', 'Repeticions'); const iN = document.createElement('input'); iN.type = 'number'; iN.inputMode = 'numeric'; iN.value = st.n; fN.appendChild(iN);
+  const fM = h('label', 'fld', 'Metres per rep'); const iM = document.createElement('input'); iM.type = 'number'; iM.inputMode = 'numeric'; iM.value = st.m; fM.appendChild(iM);
+  fr.append(fN, fM); sh.appendChild(fr);
+  // sortida
+  const fS = h('label', 'fld', 'Sortida cada (mm:ss) · 0 = lliure'); const iS = document.createElement('input'); iS.value = st.iv ? fmtSp(st.iv) : '0'; iS.inputMode = 'text'; iS.autocapitalize = 'off';
+  const stp = h('div', 'stp'); const mi = h('button', 'sec', '−5 s'), pl = h('button', 'sec', '+5 s'); mi.type = pl.type = 'button';
+  const mkIv = v => { st.iv = Math.max(0, v); iS.value = st.iv ? fmtSp(st.iv) : '0'; refreshName(); chipsIv(); live(); };
+  mi.onclick = () => mkIv(st.iv - 5000); pl.onclick = () => mkIv(st.iv + 5000);
+  const rowS = h('div', 'stp'); iS.style.flex = '1'; rowS.append(mi, iS, pl); fS.appendChild(rowS); sh.appendChild(fS);
+  iS.onchange = () => { const t = iS.value.trim(); if (t === '0' || t === '') { mkIv(0); return; } const v = parseMS(t); if (v == null) { msg('Escriu el temps així: 1:45'); iS.value = st.iv ? fmtSp(st.iv) : '0'; return; } mkIv(v); };
+  const ch = h('div', 'chips'); sh.appendChild(ch);
+  const PRES = [75000, 80000, 90000, 100000, 105000, 120000, 140000, 150000, 180000, 0];
+  function chipsIv() { ch.replaceChildren(); for (const v of PRES) { const c = h('button', 'chip', v ? fmtSp(v) : 'Lliure'); c.type = 'button'; c.setAttribute('aria-pressed', st.iv === v); c.onclick = () => mkIv(v); ch.appendChild(c); } }
+  function refreshName() { iNom.placeholder = autoName(st); if (!st.custom) iNom.value = ''; }
+  iN.oninput = () => { st.n = Math.max(1, parseInt(iN.value, 10) || 1); refreshName(); }; iN.onchange = live;
+  iM.oninput = () => { st.m = Math.max(1, parseInt(iM.value, 10) || 100); refreshName(); }; iM.onchange = live;
+  chipsIv();
+  if (edit) {
+    // hora de sortida del bloc
+    sh.appendChild(h('b', null, 'Hora de sortida del bloc'));
+    const hr = h('div', 'card'); const hv = h('div', null, ''); hv.style.cssText = 'font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-bottom:6px';
+    const hs = h('div', 'tools');
+    const upd = () => { hv.textContent = edit.ini == null ? 'Sense hora de sortida' : fmtHMSd(edit.ini); };
+    const sft = (lab, d) => { const x = h('button', 'sec', lab); x.type = 'button'; x.onclick = () => { if (edit.ini == null) { msg('Primer posa-hi l\'hora amb «Ara».'); return; } edit.ini = Math.max(0, edit.ini + d); upd(); pushBlocks(); renderGrid(); }; hs.appendChild(x); };
+    sft('−5 s', -5000); sft('−1 s', -1000); sft('+1 s', 1000); sft('+5 s', 5000);
+    const ara = h('button', 'sec', 'Ara'); ara.type = 'button'; ara.onclick = () => { if (!sess.inici || sess.final || isPaused()) { msg('El cronòmetre ha d\'estar en marxa.'); return; } edit.ini = eff(Date.now()); upd(); pushBlocks(); renderGrid(); }; hs.appendChild(ara);
+    hr.append(hv, hs); sh.appendChild(hr); upd();
+    sh.appendChild(h('p', 'hint', 'Quan surt el primer nedador. Els retards dels altres es descompten d\'aquesta hora. Es pot corregir també després del bloc: els parcials es recalculen.'));
+    // retards
+    sh.appendChild(h('b', null, 'Retard de sortida de cada nedador'));
+    sh.appendChild(h('p', 'hint', '−5 vol dir que va sortir 5 s més tard i se li descompten del temps. S\'edita abans, durant o després del bloc.'));
+    const oh = h('div'); sh.appendChild(oh); offEditor(edit, oh);
+    const rowB = h('div', 'row');
+    const cl = h('button', 'sec', edit.closed ? 'Reobrir bloc' : 'Tancar bloc'); cl.style.flex = '1'; cl.onclick = () => { edit.closed = !edit.closed; pushBlocks(); closeMenu(); renderGrid(); msg(edit.closed ? 'Bloc tancat.' : 'Bloc reobert.'); };
+    const ok = h('button', null, 'Fet'); ok.style.flex = '1'; ok.onclick = () => { live(); closeMenu(); }; rowB.append(cl, ok); sh.appendChild(rowB);
+  } else {
+    let keep = null;
+    if (ref && Object.keys(ref.off).length) {
+      const lab = h('label', 'fld'); lab.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)';
+      keep = document.createElement('input'); keep.type = 'checkbox'; keep.checked = true; keep.style.cssText = 'width:24px;min-height:24px;flex:0 0 auto';
+      lab.append(keep, document.createTextNode('Mantenir els retards del bloc anterior')); sh.appendChild(lab);
+    }
+    sh.appendChild(h('p', 'hint', 'Després prem ▶ SORTIDA quan surti el primer nedador. Els retards (−5, −10…) s\'editen amb ✎, abans, durant o després del bloc.'));
+    const rowB = h('div', 'row');
+    const mk = h('button', null, 'Crear bloc'); mk.style.flex = '2';
+    mk.onclick = () => {
+      const prevAct = actBlock(); if (prevAct) prevAct.closed = true;
+      let num = 1; sess.blocs.forEach(b => { const q = parseInt(String(b.id).slice(1), 10); if (q >= num) num = q + 1; });
+      const nb = { id: 'B' + num, nom: st.nom.trim() || autoName(st), n: st.n, m: st.m, iv: st.iv, ini: null, off: keep && keep.checked ? Object.assign({}, ref.off) : {}, closed: false };
+      sess.blocs.push(nb); pushBlocks(); closeMenu(); renderGrid(); msg('Bloc creat: ' + nb.nom + '. Prem ▶ SORTIDA quan surtin.', 4000);
+    };
+    const bk = h('button', 'sec', 'Enrere'); bk.style.flex = '1'; bk.onclick = closeMenu; rowB.append(mk, bk); sh.appendChild(rowB);
+  }
+  $('menu').classList.remove('hide');
+}
+function listBlocks() {
+  const sh = $('menuSheet'); sh.replaceChildren();
+  sh.appendChild(h('b', null, 'Blocs d\'aquesta sessió'));
+  const m = model();
+  if (!sess.blocs.length) sh.appendChild(h('p', 'hint', 'Encara no hi ha cap bloc.'));
+  sess.blocs.forEach(b => {
+    const n = Object.keys(m.reps).reduce((p, k) => p + m.reps[k].filter(x => x[2] === b.id).length, 0);
+    const x = h('button', 'sec', b.nom + ' · ' + n + ' piscines' + (b.closed ? ' · tancat' : '')); x.onclick = () => blockPanel(b.id); sh.appendChild(x);
+  });
+  const nw = h('button', null, '＋ Nou bloc'); nw.onclick = () => blockPanel(null); sh.appendChild(nw);
+  const c = h('button', 'sec', 'Tancar'); c.onclick = closeMenu; sh.appendChild(c);
+}
+
+/* ---------- fitxa del nedador: últims parcials ---------- */
+let pinK = null;
+function repsOf(k, m) {
+  const a = (m || LM || model()).reps[k] || [], dd = derived(k, m);
+  return a.map((x, i) => ({ raw: x, d: dd[i], par: dd[i].tr != null ? dd[i].tr : dd[i].cy }));
+}
+function pinSwimmer(k) { pinK = (pinK === k) ? null : k; buzz(40); renderPin(); fit(); }
+function renderPin() {
+  const el = $('pin'); if (!el) return;
+  if (!pinK || !sess || MODE === 'tv') { el.classList.add('hide'); el.replaceChildren(); return; }
+  el.classList.remove('hide'); el.replaceChildren();
+  const b = actBlock(); let L = repsOf(pinK);
+  const total = L.length;
+  if (b) L = L.filter(x => x.raw[2] === b.id);
+  const pars = L.map(x => x.par).filter(x => x != null);
+  const avg = pars.length ? pars.reduce((p, c) => p + c, 0) / pars.length : null, best = pars.length ? Math.min(...pars) : null;
+  const hd = h('div', 'ph'); hd.appendChild(h('b', null, nm(pinK)));
+  hd.appendChild(h('span', 'sp1', (b ? L.length + ' al bloc · ' : '') + total + ' en total' + (avg != null ? ' · mitjana ' + fmtSp(avg, 1) : '') + (best != null ? ' · millor ' + fmtSp(best, 1) : '')));
+  const fi = h('button', 'sec', 'Fitxa'); fi.type = 'button'; fi.onclick = () => openProfile(pinK);
+  const x = h('button', 'sec', '✕'); x.type = 'button'; x.onclick = () => { pinK = null; renderPin(); fit(); };
+  hd.append(fi, x); el.appendChild(hd);
+  const pl = h('div', 'pl');
+  if (!L.length) pl.appendChild(h('span', null, 'encara sense parcials'));
+  L.slice(-8).reverse().forEach(r => { const s = h('span', r.par != null && r.par === best && L.length > 1 ? 'bst' : null); const sm = h('small', null, '#' + r.d.rep); s.append(sm, document.createTextNode(r.par != null ? fmtSp(r.par, 1) : '—')); pl.appendChild(s); });
+  el.appendChild(pl);
+}
+function openProfile(k) {
+  const sh = $('menuSheet'); sh.replaceChildren();
+  sh.appendChild(h('b', null, nm(k)));
+  const b = actBlock();
+  if (b) {
+    sh.appendChild(h('p', 'hint', 'Retard de sortida al bloc «' + b.nom + '» (−5 = va sortir 5 s tard):'));
+    const host = h('div'); sh.appendChild(host);
+    const one = () => { host.replaceChildren(); const row = h('div', 'orow'); row.appendChild(h('b', null, 'Retard')); const chips = h('div', 'chips'); const cur = Math.round((b.off[k] || 0) / 1000);
+      const setOff = s => { if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); one(); };
+      for (const s of OFFS) { const c = h('button', 'chip', s ? '−' + s : '0'); c.type = 'button'; c.setAttribute('aria-pressed', cur === s); c.onclick = () => setOff(s); chips.appendChild(c); }
+      const cu = h('button', 'chip', OFFS.indexOf(cur) < 0 ? '−' + cur : '✎'); cu.type = 'button'; cu.setAttribute('aria-pressed', OFFS.indexOf(cur) < 0);
+      cu.onclick = () => { const v = prompt('Retard en segons', cur || ''); if (v == null) return; const n = parseFloat(String(v).replace(',', '.').replace('−', '').replace('-', '')); if (isNaN(n) || n < 0) { msg('Escriu un nombre de segons.'); return; } setOff(Math.round(n)); };
+      chips.appendChild(cu); row.appendChild(chips); host.appendChild(row); };
+    one();
+  }
+  const hd = h('div', 'prow hd'); ['Bloc', 'Parcial', 'Descans', 'Cicle'].forEach(t => hd.appendChild(h('span', null, t))); sh.appendChild(hd);
+  const L = repsOf(k);
+  if (!L.length) sh.appendChild(h('p', 'hint', 'Encara no hi ha cap piscina.'));
+  L.slice().reverse().forEach(r => {
+    const bl = blockById(r.raw[2]); const row = h('div', 'prow');
+    row.appendChild(h('span', null, (bl ? bl.nom.split(' ')[0] : 'lliure') + ' #' + r.d.rep));
+    row.appendChild(h('b', null, r.par != null ? (r.d.est ? '≈' : '') + fmtSp(r.par, 1) : '—'));
+    row.appendChild(h('span', null, r.d.de != null ? fmtSp(r.d.de, 1) : ''));
+    row.appendChild(h('span', null, r.d.cy != null ? fmtSp(r.d.cy, 1) : ''));
+    sh.appendChild(row);
+  });
+  const c = h('button', 'sec', 'Tancar'); c.onclick = closeMenu; sh.appendChild(c);
+  $('menu').classList.remove('hide');
+}
 
 /* ---------- tocs ---------- */
+let warnedBlk = {};
 function push(k, d, f) {
-  const e = Object.assign({ sid: sess.id, k, d, x: 'L', ts: Date.now(), t: null, sp: null, tr: null, de: null, dp: null, est: 0, iv: iv(), cid: uid(), dev }, f || {});
+  const e = Object.assign({ sid: sess.id, k, d, x: 'L', ts: Date.now(), t: null, b: '', bn: '', cid: uid(), dev }, f || {});
   queue.push(e); LS.s('cnn_queue', queue); undoStack.push(e); renderGrid(); flush(); return e;
 }
-/** Arribada d'un nedador a la paret (+1 de 100) amb cicle, treball i descans */
+/** Arribada d'un nedador a la paret (+1): només es desa el temps en brut i el bloc; els parcials es calculen a partir d'això */
 function arrive(k, now) {
-  const m = model(), list = m.reps[k] || [];
-  const f = {};
-  if (sess.inici) {
-    const ef = eff(now); f.t = ef;
-    const prev = list.length ? list[list.length - 1] : null;
-    const prevEff = prev ? eff(prev[0]) : 0;
-    f.sp = ef - prevEff;
-    const o = m.out[k];
-    if (o) { f.dp = o[1]; f.tr = ef - o[1]; f.de = o[2]; f.est = 0; }          // mesurat (2 tocs)
-    else if (iv() > 0) {                                                          // estimat amb la sortida programada
-      let nd = !prev ? 0 : (prev[4] == null ? prevEff : Math.max(prev[4] + iv(), prevEff));
-      const lr = lastResumeAfter(prev ? prev[0] : sess.inici); if (lr) nd = Math.max(eff(lr), prevEff);   // després d'una pausa, la sortida és fresca
-      f.dp = nd; f.tr = ef - nd; f.de = prev ? Math.max(0, nd - prevEff) : 0; f.est = 1;
-      if (f.tr <= 0 || f.de < 0) { f.tr = null; f.de = null; f.dp = null; f.est = 0; }
-    }
-  } else if (!warnedNoClock) { warnedNoClock = true; msg('Compta però sense temps: primer prem INICIAR.', 4000); }
-  const before = list.length; push(k, 1, f);
-  return before + 1;
+  const m = model(), n0 = (m.reps[k] || []).length;
+  const f = {}, b = actBlock();
+  if (b) { f.b = b.id; f.bn = b.nom; }
+  if (sess.inici) f.t = eff(now);
+  else if (!warnedNoClock) { warnedNoClock = true; msg('Compta però sense temps: primer prem INICIAR.', 4000); }
+  if (b && b.ini == null && !warnedBlk[b.id]) { warnedBlk[b.id] = 1; msg('Aquest bloc encara no té hora de sortida: prem ▶ SORTIDA (o posa-la després amb ✎).', 5000); }
+  push(k, 1, f);
+  return n0 + 1;
 }
 /** Sortida de la paret (només nedadors en mode detall) */
 function depart(k, now) {
   if (!sess.inici) { msg('Primer prem INICIAR.'); return; }
-  const m = model(), list = m.reps[k] || [];
-  const ef = eff(now), prevEff = list.length ? eff(list[list.length - 1][0]) : 0;
-  push(k, 0, { x: 'S', t: ef, dp: ef, de: ef - prevEff });
+  const b = actBlock();
+  push(k, 0, { x: 'S', t: eff(now), b: b ? b.id : '', bn: b ? b.nom : '' });
 }
 function tapTile(k) {
   if (!sess || MODE === 'tv') return;
@@ -534,7 +889,19 @@ function tapTile(k) {
   }
   const el = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]'); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 250); }
 }
-$('grid').addEventListener('click', ev => { const t = ev.target.closest('.tile'); if (t) tapTile(t.dataset.k); });
+/* toc breu = +1 · pulsació llarga = fitxa del nedador. Es llegeix el nedador al començar el toc (així un redibuixat no fa perdre el toc). */
+(function () {
+  const g = $('grid'); let dk = null, lp = null, fired = false, xy = null;
+  g.addEventListener('pointerdown', ev => {
+    const t = ev.target.closest('.tile'); if (!t || MODE === 'tv') { dk = null; return; }
+    dk = t.dataset.k; fired = false; xy = [ev.clientX, ev.clientY]; clearTimeout(lp);
+    lp = setTimeout(() => { fired = true; if (dk) pinSwimmer(dk); }, 600);
+  });
+  g.addEventListener('pointermove', ev => { if (xy && Math.hypot(ev.clientX - xy[0], ev.clientY - xy[1]) > 14) { clearTimeout(lp); dk = null; } });
+  g.addEventListener('pointerup', () => { clearTimeout(lp); if (dk && !fired) tapTile(dk); dk = null; });
+  g.addEventListener('pointercancel', () => { clearTimeout(lp); dk = null; });
+  g.addEventListener('contextmenu', ev => ev.preventDefault());
+})();
 function doUndo() {
   const e = undoStack.pop(); if (!e) { msg('No hi ha res a desfer.'); return false; }
   delete lastTap[e.k];
@@ -628,7 +995,7 @@ async function flush() {
     while (cmdQ.length) {
       const c = cmdQ[0]; const r = await api(c.a, ...c.p);
       if (c.a === 'start' && sess && sess.id === c.p[0] && r && r !== sess.inici) { sess.inici = r; persistSess(); }
-      cmdQ.shift(); LS.s('cnn_cmd', cmdQ);
+      const ci = cmdQ.indexOf(c); if (ci >= 0) cmdQ.splice(ci, 1); LS.s('cnn_cmd', cmdQ);
     }
     if (queue.length) {
       const sid = queue[0].sid; const batch = queue.filter(e => e.sid === sid).slice(0, 40);
@@ -659,6 +1026,7 @@ function openMenu() {
   const sh = $('menuSheet'); sh.replaceChildren();
   const add = (txt, fn, cls) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.onclick = () => { fn(); }; sh.appendChild(b); return b; };
   add('Col·locar nedadors (carrils i ordre)', () => { closeMenu(); openLayout(); }, 'sec');
+  add('Blocs d\'aquesta sessió', listBlocks, 'sec');
   add('Qui ha vingut avui', editPresents, 'sec');
   add('Resultats', () => { closeMenu(); renderRes(); show('res'); }, 'sec');
   if (SR) add('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà') + ' (canviar)', () => { lang = lang === 'ca-ES' ? 'es-ES' : 'ca-ES'; LS.s('cnn_lang', lang); if (listening) { try { rec.stop(); } catch (e) {} } closeMenu(); msg('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà')); }, 'sec');
@@ -701,7 +1069,7 @@ async function wipeSession() {
   cmdQ = cmdQ.filter(c => c.p[0] !== sid); LS.s('cnn_cmd', cmdQ);
   srvReps = {}; srvOut = {}; LS.s('cnn_srv_' + sid, { reps: {}, out: {} });
   undoStack.length = 0; for (const k in lastTap) delete lastTap[k]; warnedNoClock = false;
-  sess.inici = 0; sess.final = 0; sess.paus = []; persistSess(); renderGrid(); updClock();
+  sess.inici = 0; sess.final = 0; sess.paus = []; sess.blocs = []; pinK = null; warnedBlk = {}; persistSess(); renderGrid(); updClock();
   try { await api('clearSession', sid); msg('Tot esborrat. Torna a començar.', 3000); } catch (e) { msg('Esborrat només aquí. Torna-ho a fer amb xarxa perquè s\'esborri també del Sheet.', 6000); }
 }
 async function resetClock() {
@@ -710,14 +1078,15 @@ async function resetClock() {
   try { await api('resetClock', sess.id); msg('Cronòmetre a zero.'); } catch (e) { msg('Cronòmetre a zero només aquí; torna-ho a fer amb xarxa.', 5000); }
 }
 async function closeSessionUI() {
-  if (!confirm('Tancar la sessió? Es desa el resum i desapareix de la llista.')) return;
+  if (!confirm('Tancar la sessió? Es desa el resum al Sheet i passa a «Sessions anteriors» (la pots tornar a veure i reobrir).')) return;
   closeMenu();
   try {
     let guard = 0; while ((queue.length || cmdQ.length) && guard++ < 20) { await flush(); await new Promise(r => setTimeout(r, 400)); }
     if (queue.length || cmdQ.length) throw new Error('pend');
     await api('closeSession', sess.id);
+    sess.estat = 'tancada'; rememberHist(sess);
     sessions = sessions.filter(s => s.id !== sess.id); LS.s('cnn_sessions', sessions); sess = null; LS.s('cnn_sess', null);
-    renderHome(); msg('Sessió tancada i resum desat.', 5000);
+    renderHome(); msg('Sessió tancada i resum desat a APP RESUM. La trobaràs a «Sessions anteriors».', 7000);
   } catch (e) { msg('No s\'ha pogut tancar: encara hi ha tocs pendents o falta xarxa.', 6000); }
 }
 function showTvLink() {
@@ -787,29 +1156,48 @@ $('layCancel').onclick = () => show('count');
 $('layOk').onclick = () => { sess.lay = ed; saveLayout(); show('count'); };
 
 /* ---------- resultats ---------- */
+let resBlk = '*';
 function renderRes() {
   const m = model(), ks = visibleKeys(m);
   const avg = arr => arr.length ? arr.reduce((p, c) => p + c, 0) / arr.length : null;
+  const host = $('resBlk'); host.replaceChildren();
+  const used = sess.blocs.filter(b => ks.some(k => (m.reps[k] || []).some(x => x[2] === b.id)));
+  if (!used.some(b => b.id === resBlk)) resBlk = '*';
+  if (used.length) for (const [id, lab] of [['*', 'Tots']].concat(used.map(b => [b.id, b.nom]))) {
+    const c = h('button', 'chip', lab); c.type = 'button'; c.setAttribute('aria-pressed', resBlk === id); c.onclick = () => { resBlk = id; renderRes(); }; host.appendChild(c);
+  }
+  let km = 0;
   const rows = ks.map(k => {
-    const a = m.reps[k] || [];
-    const sps = a.map(x => x[1]).filter(x => x != null), trs = a.map(x => x[2]).filter(x => x != null), des = a.map(x => x[3]).filter(x => x != null);
-    const est = a.some(x => x[5]);
-    return { k, n: a.length, tr: avg(trs), de: avg(des), cy: avg(sps), best: trs.length ? Math.min(...trs) : (sps.length ? Math.min(...sps) : null), est };
-  }).sort((a, b) => b.n - a.n);
+    const L = repsOf(k, m).filter(x => resBlk === '*' || x.raw[2] === resBlk);
+    const trs = L.map(x => x.d.tr).filter(x => x != null), des = L.map(x => x.d.de).filter(x => x != null), cys = L.map(x => x.d.cy).filter(x => x != null), pars = L.map(x => x.par).filter(x => x != null);
+    let mm = 0; L.forEach(x => { const b = blockById(x.raw[2]); mm += (b ? b.m : sess.metres); });
+    return { k, mm, n: L.length, tr: avg(trs), de: avg(des), cy: avg(cys), best: pars.length ? Math.min(...pars) : null, est: L.some(x => x.d.est) };
+  }).filter(r => resBlk === '*' || r.n > 0).sort((a, b) => b.n - a.n);
   const body = $('resBody'); body.replaceChildren();
-  let tot = 0;
   for (const r of rows) {
-    tot += r.n; const tr = document.createElement('tr');
-    const l = lvl(r.n), mark = r.est ? '≈' : '';
+    const tr = document.createElement('tr');
+    const l = resBlk === '*' ? lvl(r.n) : 0, mark = r.est ? '≈' : '';
     for (const [v, cls] of [[(l ? LV[l].ic + ' ' : '') + nm(r.k), ''], [r.n, 'n'], [r.tr != null ? mark + fmtSp(r.tr, 1) : fmtSp(r.cy, 1), 'n'], [r.de != null ? mark + fmtSp(r.de, 1) : '', 'n'], [fmtSp(r.best, 1), 'n']]) {
       const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.appendChild(td);
     }
     body.appendChild(tr);
   }
   let parat = 0; for (const q of sess.paus) parat += ((q[1] || sess.final || Date.now()) - q[0]);
-  $('resTot').textContent = 'Total club: ' + (tot * sess.metres / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 1 }) + ' km' + (parat ? ' · temps parat: ' + fmtHMS(parat) : '') + ' · ≈ = treball i descans estimats amb la sortida programada; sense ≈ = mesurats amb 2 tocs. Sense dades de treball es mostra el cicle.';
+  { const part = rows.length ? rows : [];
+    let v, lab;
+    if (kmSel === 'all') { v = part.reduce((p, r) => p + r.mm, 0); lab = 'tots sumats'; }
+    else if (kmSel !== 'max' && part.some(r => r.k === kmSel)) { v = part.find(r => r.k === kmSel).mm; lab = nm(kmSel); }
+    else { v = Math.max(0, ...part.map(r => r.mm)); lab = 'el que més fa'; }
+    km = v; $('kmBtn').textContent = 'Metres: ' + lab + ' · ' + fmtKm(v) + '  (canviar ▾)'; }
+  $('reopenBtn').classList.toggle('hide', !(sess.estat === 'tancada'));
+  $('resTot').textContent = (sess.estat === 'tancada' ? 'Sessió tancada. ' : '') + 'Metres: ' + (km / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 2 }) + ' km' + (parat ? ' · temps parat: ' + fmtHMS(parat) : '') + ' · Treball = parcial (sortida → arribada). ≈ = calculat amb la sortida i els retards del bloc; sense ≈ = mesurat amb 2 tocs. Sense bloc només es mostra el cicle.';
 }
-$('backBtn').onclick = () => show('count');
+$('backBtn').onclick = () => { if (sess && sess.estat === 'tancada') { sess = null; renderHome(); } else show('count'); };
+$('reopenBtn').onclick = async () => {
+  if (!confirm('Reobrir la sessió per seguir comptant?')) return;
+  try { await api('reopenSession', sess.id); sess.estat = 'oberta'; persistSess(); hist = hist.filter(x => x.id !== sess.id); LS.s('cnn_hist', hist); openSession(sess.id); msg('Sessió reoberta.', 3000); }
+  catch (e) { msg('Cal connexió per reobrir-la.', 5000); }
+};
 $('saveBtn').onclick = async () => {
   $('saveBtn').disabled = true;
   try {
@@ -827,11 +1215,11 @@ async function boot() {
   queue = LS.g('cnn_queue', []); cmdQ = LS.g('cnn_cmd', []);
   if (!CFG) { showSetup(); return; }
   try {
-    const r = await api('init'); roster = r.roster; sessions = r.sessions; offline = false; authBad = false;
-    LS.s('cnn_roster', roster); LS.s('cnn_sessions', sessions);
+    const r = await api('init'); roster = r.roster; sessions = r.sessions; hist = r.hist || []; offline = false; authBad = false;
+    LS.s('cnn_roster', roster); LS.s('cnn_sessions', sessions); LS.s('cnn_hist', hist);
   } catch (e) {
     if (e.auth) { authBad = true; showSetup(); $('cMsg').textContent = 'La clau no és correcta.'; return; }
-    roster = LS.g('cnn_roster', []); sessions = LS.g('cnn_sessions', []); offline = true;
+    roster = LS.g('cnn_roster', []); sessions = LS.g('cnn_sessions', []); hist = LS.g('cnn_hist', []); offline = true;
   }
   byKey = {}; roster.forEach(r => byKey[r.k] = r);
   setSync();
