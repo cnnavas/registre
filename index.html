@@ -195,6 +195,7 @@ body.nrep .tile .bar{display:none}
   <div id="histList" class="pad" style="padding:0"></div>
   <button id="newBtn">＋ Nova sessió</button>
   <button id="cfgBtn" class="sec">⚙ Connexió</button>
+  <div class="card" id="verBox"><b>Versió de l'app</b><p class="lbl" id="verTxt" style="margin:4px 0 8px"></p><button id="verBtn" class="sec">↻ Actualitzar l'app</button></div>
   <p class="lbl" id="homeNote"></p>
 </section>
 
@@ -260,6 +261,7 @@ body.nrep .tile .bar{display:none}
 <script>
 const MODE = new URLSearchParams(location.search).get('v') || '';
 const DEBOUNCE = 1500;
+const APP_VER = 'v7';
 const $ = id => document.getElementById(id);
 const LS = {
   g(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -414,20 +416,41 @@ async function openOld(id) {
 }
 
 /* ---------- inici ---------- */
+function delRow(btn, id, nom, data) {
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;align-items:stretch';
+  const d = document.createElement('button'); d.className = 'sec'; d.textContent = '🗑'; d.setAttribute('aria-label', 'Esborrar la sessió'); d.style.cssText = 'flex:0 0 56px;min-height:56px;padding:0;margin:0';
+  d.onclick = () => deleteSessionUI(id, nom, data);
+  row.appendChild(btn); row.appendChild(d); return row;
+}
+async function deleteSessionUI(id, nom, data) {
+  if (offline) { msg('Cal connexió per esborrar una sessió.', 4000); return; }
+  if (!confirm('Esborrar la sessió «' + nom + ' · ' + data + '» amb tots els seus tocs i el resum? No es pot desfer.')) return;
+  if (!confirm('Segur? S\'esborrarà també del Sheet.')) return;
+  try {
+    await api('deleteSession', id);
+  } catch (e) { msg('No s\'ha pogut esborrar. Torna-ho a provar amb xarxa.', 5000); return; }
+  queue = queue.filter(e => e.sid !== id); LS.s('cnn_queue', queue);
+  cmdQ = cmdQ.filter(c => c.p[0] !== id); LS.s('cnn_cmd', cmdQ);
+  sessions = sessions.filter(s => s.id !== id); LS.s('cnn_sessions', sessions);
+  hist = hist.filter(x => x.id !== id); LS.s('cnn_hist', hist);
+  try { localStorage.removeItem('cnn_srv_' + id); } catch (e) {}
+  if (sess && sess.id === id) { sess = null; LS.s('cnn_sess', null); }
+  renderHome(); msg('Sessió esborrada.', 3000);
+}
 function renderHome() {
   const host = $('homeList'); host.replaceChildren();
   if (!sessions.length) { const p = document.createElement('p'); p.className = 'lbl'; p.textContent = 'Encara no hi ha cap sessió oberta.'; host.appendChild(p); }
   for (const s of sessions) {
-    const b = document.createElement('button'); b.className = 'sec'; b.style.textAlign = 'left'; b.style.minHeight = '60px';
+    const b = document.createElement('button'); b.className = 'sec'; b.style.textAlign = 'left'; b.style.minHeight = '60px'; b.style.flex = '1';
     b.textContent = '▶ ' + s.nom + ' · ' + s.data;
     b.onclick = () => openSession(s.id);
-    host.appendChild(b);
+    host.appendChild(delRow(b, s.id, s.nom, s.data));
   }
   const hh = $('histList'); hh.replaceChildren();
   const open = new Set(sessions.map(x => x.id));
   const old = hist.filter(x => !open.has(x.id));
   if (!old.length) hh.appendChild(h('p', 'lbl', offline ? 'Sense connexió.' : 'Encara no n\'hi ha cap.'));
-  old.forEach(x => { const b = h('button', 'sec', '📊 ' + x.nom + ' · ' + x.data + (x.estat === 'tancada' ? '' : ' · ' + x.estat)); b.style.cssText = 'text-align:left;min-height:56px;margin-bottom:6px'; b.onclick = () => openOld(x.id); hh.appendChild(b); });
+  old.forEach(x => { const b = h('button', 'sec', '📊 ' + x.nom + ' · ' + x.data + (x.estat === 'tancada' ? '' : ' · ' + x.estat)); b.style.cssText = 'text-align:left;min-height:56px;margin-bottom:6px'; b.style.flex = '1'; b.style.marginBottom = '0'; b.onclick = () => openOld(x.id); hh.appendChild(delRow(b, x.id, x.nom, x.data)); });
   $('homeNote').textContent = offline ? 'Sense connexió: només es poden obrir sessions ja carregades.' : '';
   $('title').firstChild.nodeValue = 'Registre CN Navàs'; $('sub').textContent = '';
   show('home');
@@ -649,6 +672,7 @@ function fit() {
   if (wide) best = wide;
   if (!best) best = { c: 4, th: 60, tw: 80 };
   const { c, th, tw } = best;
+  if (th < 44 && pbOpen && !$('pbar').classList.contains('hide')) { pbOpen = false; renderPlanBar(); return fit(); }   // poc espai: plega la barra «Següent» (no es desa)
   lanes.forEach((l, i) => {
     const rows = Math.ceil(sizes[i] / c);
     l.style.height = (rows * th + GAP * (rows - 1) + (l.querySelector('.ln') ? LBL : 0)) + 'px';
@@ -1456,6 +1480,7 @@ function openMenu() {
   add('Pantalla gran (enllaç)', showTvLink, 'sec');
   add('Tancar la sessió (desa el resum)', closeSessionUI, 'sec');
   add('Canviar de sessió', () => { closeMenu(); renderHome(); }, 'sec');
+  add('Versió ' + APP_VER + ' · Actualitzar l\'app', () => { closeMenu(); updateApp(); }, 'sec');
   add('Tancar menú', closeMenu, 'sec');
   $('menu').classList.remove('hide');
 }
@@ -1655,6 +1680,37 @@ async function boot() {
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} refresh(); flush(); } });
+/* ---------- versió i actualització ---------- */
+async function cacheName() {
+  try { const ks = await caches.keys(); return ks.filter(k => k.indexOf('cnn-registre') === 0).join(', ') || '—'; } catch (e) { return '—'; }
+}
+async function showVer() {
+  const el = $('verTxt'); if (!el) return;
+  el.textContent = 'Aquesta pantalla: ' + APP_VER + ' · memòria del mòbil: ' + await cacheName();
+}
+async function updateApp() {
+  msg('Comprovant si hi ha versió nova…');
+  let remote = null;
+  try {
+    const r = await fetch('index.html?chk=' + Date.now(), { cache: 'no-store' });
+    const t = await r.text();
+    const m = t.match(/const APP_VER = '([^']+)'/);
+    remote = m ? m[1] : '?';
+  } catch (e) { msg('No hi ha connexió: no es pot actualitzar ara.'); return; }
+  if (remote === APP_VER) {
+    msg('Ja tens la darrera versió (' + APP_VER + ').');
+    $('verTxt') && ($('verTxt').textContent = 'Ja tens la darrera versió (' + APP_VER + ').');
+    return;
+  }
+  msg('Versió nova ' + remote + ' trobada. Actualitzant…');
+  try {
+    if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); }
+    if (window.caches) { const ks = await caches.keys(); for (const k of ks) await caches.delete(k); }
+  } catch (e) {}
+  location.replace(location.pathname + '?u=' + Date.now());
+}
+if ($('verBtn')) $('verBtn').onclick = updateApp;
+showVer();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
