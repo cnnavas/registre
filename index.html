@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Registre CN Navàs</title>
+<style>
+:root{--bg:#eef4f9;--card:#fff;--ink:#0b1c2a;--mut:#5b7183;--pool:#0b5fa5;--deep:#0b3d66;--line:#cfdce8;--ok:#1aa36f;--bz:#e2a577;--ag:#cfd8e0;--or:#ffd23f;--bad:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;border:0;border-radius:12px;min-height:48px;padding:0 14px;background:var(--pool);color:#fff;font-weight:600}
+button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45}
+input,select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;color:var(--ink)}
+.hide{display:none!important}
+#top{background:var(--deep);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#top h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top small{display:block;font-weight:400;opacity:.8;font-size:12px}
+#sync{font-size:12px;padding:4px 10px;border-radius:999px;background:#ffffff26;white-space:nowrap}
+#sync.ok{background:#1aa36f}#sync.pend{background:#e0a21b;color:#1b1400}#sync.off{background:var(--bad)}
+#chrono{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line)}
+#clk{font-variant-numeric:tabular-nums;font-weight:800;font-size:34px;line-height:1;letter-spacing:.5px}
+#clk.run{color:var(--ok)}
+#clkBtn{min-height:46px;min-width:128px;background:var(--ok)}
+#clkBtn.stop{background:#e0a21b;color:#1b1400}
+#clkBtn.res{background:var(--ok)}
+#clkBox{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#pz{font-size:13px;font-weight:700;color:#b87400;min-height:15px}
+#ivrow{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f6fafd;border-bottom:1px solid var(--line);overflow-x:auto}
+#ivrow b{font-size:12px;color:var(--mut);white-space:nowrap}
+#ivrow button{min-height:34px;padding:0 11px;border-radius:999px;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:14px;white-space:nowrap}
+#ivrow button.on{background:var(--pool);color:#fff;border-color:var(--pool)}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.pad{padding:14px;overflow:auto;display:grid;gap:12px;align-content:start}
+h2{margin:0;font-size:22px}
+.lbl{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;border-radius:999px;background:#fff;color:var(--ink);border:2px solid var(--line);padding:0 14px}
+.chip[aria-pressed=true]{background:var(--pool);color:#fff;border-color:var(--pool)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+details summary{min-height:44px;display:flex;align-items:center;color:var(--mut);font-weight:600}
+#grid{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:6px;overflow:hidden}
+.lane{flex:0 0 auto;display:flex;flex-direction:column;min-height:0}
+.ln{flex:0 0 auto;height:16px;font-size:12px;line-height:16px;font-weight:800;color:var(--deep);letter-spacing:.5px;text-transform:uppercase;padding:0 4px}
+.lt{flex:1 1 auto;min-height:0;display:grid;gap:6px}
+.tile{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;line-height:1}
+.tile .nm{font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ct{font-weight:800;color:var(--pool);margin:.05em 0}
+.tile .sp{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600;min-height:1em}
+.tile .bar{position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--line)}
+.tile .bar b{display:block;height:100%;background:var(--pool)}
+.tile.l1{background:var(--bz)}.tile.l2{background:var(--ag)}.tile.l3{background:var(--or)}
+.tile.l1 .ct,.tile.l2 .ct,.tile.l3 .ct{color:var(--ink)}
+.tile.l1 .sp,.tile.l2 .sp,.tile.l3 .sp{color:#33414d}
+.tile.out{background:#d9efff;border-color:var(--pool)}
+.tile .st{font-size:11px;font-weight:800;color:var(--pool);min-height:0}
+.tile.flash{outline:4px solid var(--ok);outline-offset:-4px}
+.tile.dup{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+body.minus .tile{border-color:var(--bad)}
+body.minus #minus{background:var(--bad);color:#fff}
+#bar{flex:0 0 auto;display:flex;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+#bar button{flex:1}
+#mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+#msg{flex:0 0 auto;min-height:0;padding:0 12px;font-weight:700;text-align:center}
+#msg.on{padding:8px 12px;background:var(--or);color:#0b1c2a}
+#menu{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:9}
+#menu .sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;max-height:90vh;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+body.tv #bar,body.tv #menuBtn,body.tv #newBtn,body.tv #clkBtn,body.tv #ivrow{display:none}
+.edl{border:2px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;background:#fff}
+.edl.sel{border-color:var(--pool);background:#f2f8fe}
+.edl .hd{display:flex;align-items:center;gap:8px}
+.edl .hd button{min-height:40px}
+.edl .nmb{flex:1;text-align:left;background:transparent;color:var(--ink);border:0;font-size:17px;font-weight:800;padding:0}
+.chip.pick{outline:3px solid var(--or)}
+.tools{display:flex;gap:8px}.tools button{flex:1;min-height:44px}
+body.tv .tile{pointer-events:none}
+</style>
+</head>
+<body>
+<header id="top">
+  <h1 id="title">Registre CN Navàs<small id="sub"></small></h1>
+  <span id="sync" class="ok">…</span>
+</header>
+<div id="msg" aria-live="polite"></div>
+
+<section id="v-setup" class="view pad hide">
+  <h2>Connexió</h2>
+  <p class="lbl">Enganxa l'URL del servidor (acaba en /exec) i la clau que et va donar l'script. Només cal fer-ho una vegada en aquest mòbil.</p>
+  <label class="lbl">URL del servidor<input id="cUrl" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+  <label class="lbl">Clau<input id="cTok" autocapitalize="off" autocomplete="off" placeholder="la clau de l'script"></label>
+  <button id="cSave">Desar i connectar</button>
+  <p id="cMsg" class="lbl"></p>
+</section>
+
+<section id="v-home" class="view pad hide">
+  <h2>Sessions obertes</h2>
+  <div id="homeList" class="pad" style="padding:0"></div>
+  <button id="newBtn">＋ Nova sessió</button>
+  <button id="cfgBtn" class="sec">⚙ Connexió</button>
+  <p class="lbl" id="homeNote"></p>
+</section>
+
+<section id="v-new" class="view pad hide">
+  <h2>Nova sessió</h2>
+  <label class="lbl">Nom<input id="fNom" value="100x100 · Repte de fi d'any"></label>
+  <div class="row">
+    <label class="lbl" style="flex:1">Data<input id="fData" type="date"></label>
+    <label class="lbl" style="flex:1">Tipus<select id="fTipus"><option value="repte">Repte 100x100</option><option value="comptador">Altre comptador</option></select></label>
+  </div>
+  <div class="row">
+    <label class="lbl" style="flex:1">Objectiu (reps)<input id="fObj" type="number" inputmode="numeric" value="100"></label>
+    <label class="lbl" style="flex:1">Metres per rep<input id="fMet" type="number" inputmode="numeric" value="100"></label>
+  </div>
+  <div class="card">
+    <b>Qui ha vingut avui?</b>
+    <p class="lbl" style="margin:4px 0 8px">Només sortiran a la pantalla els que marquis. Es pot canviar durant la sessió.</p>
+    <div id="pickNew"></div>
+  </div>
+  <div class="row"><button id="createBtn" style="flex:2">Crear i començar</button><button id="cancelNew" class="sec" style="flex:1">Enrere</button></div>
+</section>
+
+<section id="v-count" class="view hide">
+  <div id="chrono"><div id="clkBox"><span id="clk">0:00:00</span><span id="pz"></span></div><button id="clkBtn">▶ INICIAR</button></div>
+  <div id="ivrow"></div>
+  <div id="grid"></div>
+  <div id="bar">
+    <button id="undo" class="sec">↶ Desfer</button>
+    <button id="minus" class="sec">− Corregir</button>
+    <button id="mic" class="sec hide">🎤 Veu</button>
+    <button id="menuBtn" class="sec">☰ Menú</button>
+  </div>
+</section>
+
+<section id="v-lay" class="view pad hide">
+  <h2>Col·locar nedadors</h2>
+  <p class="lbl">Toca un carril per triar-lo, després toca els nedadors sense col·locar en l'ordre en què arribaran. Toca un nedador col·locat per moure'l o treure'l. El primer carril és el de dalt de la pantalla.</p>
+  <div id="layLanes" style="display:grid;gap:10px"></div>
+  <div class="card"><b>Sense col·locar</b><div id="layPool" class="chips" style="margin-top:8px"></div></div>
+  <div class="card"><b>Detall (2 tocs: sortida i arribada)</b><p class="lbl" style="margin:4px 0 8px">Els que marquis es toquen quan surten de la paret i quan hi arriben, i així tenen treball i descans mesurats.</p><div id="layDet" class="chips"></div></div>
+  <div class="tools"><button id="layAdd" class="sec">＋ Carril</button><button id="laySort" class="sec">Ordenar pel més ràpid</button></div>
+  <div class="row"><button id="layOk" style="flex:2">Fet</button><button id="layCancel" class="sec" style="flex:1">Enrere</button></div>
+</section>
+
+<section id="v-res" class="view pad hide">
+  <h2>Resultats</h2>
+  <div class="card" style="padding:4px 8px"><table><thead><tr><th>Nedador</th><th class="n">Reps</th><th class="n">Treball</th><th class="n">Descans</th><th class="n">Millor</th></tr></thead><tbody id="resBody"></tbody></table></div>
+  <p id="resTot" class="lbl"></p>
+  <div class="row"><button id="saveBtn" style="flex:1">Desar resum al Sheet</button><button id="backBtn" class="sec" style="flex:1">Tornar</button></div>
+</section>
+
+<div id="menu" class="hide"><div class="sheet" id="menuSheet"></div></div>
+
+<script>
+const MODE = new URLSearchParams(location.search).get('v') || '';
+const DEBOUNCE = 1500;
+const $ = id => document.getElementById(id);
+const LS = {
+  g(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  s(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- connexió amb el servidor (Apps Script) ---------- */
+let CFG = LS.g('cnn_cfg', null);
+async function api(a, ...p) {
+  if (!CFG) { const e = new Error('cfg'); e.cfg = true; throw e; }
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const r = await fetch(CFG.u, { method: 'POST', body: JSON.stringify({ t: CFG.t, a, p }), signal: ctl.signal });
+    const j = await r.json();
+    if (!j.ok) { const e = new Error(j.e || 'fail'); e.auth = (j.e === 'auth'); throw e; }
+    return j.d;
+  } finally { clearTimeout(to); }
+}
+
+let roster = [], byKey = {}, sessions = [], sess = null, srvReps = {}, srvOut = {}, queue = [], cmdQ = [], minus = false, view = '', inflight = false, fails = 0, offline = false, authBad = false, warnedNoClock = false;
+const lastTap = {}, undoStack = [];
+const dev = LS.g('cnn_dev', null) || (() => { const d = 'D' + Math.random().toString(36).slice(2, 6); LS.s('cnn_dev', d); return d; })();
+let seq = 0;
+const uid = () => dev + '-' + Date.now().toString(36) + (seq++).toString(36);
+const nm = k => (byKey[k] && byKey[k].s) || k;
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtM = m => m.toLocaleString('ca-ES') + ' m';
+const pad2 = n => String(n).padStart(2, '0');
+function fmtHMS(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + pad2(m) + ':' + pad2(s % 60); }
+function fmtSp(ms, dec) {
+  if (ms == null || isNaN(ms)) return '';
+  const t = Math.max(0, ms) / 1000; const m = Math.floor(t / 60); const s = t - m * 60;
+  const ss = dec ? s.toFixed(dec).replace('.', ',') : String(Math.floor(s));
+  return m + ':' + (s < 10 ? '0' : '') + ss;
+}
+
+/* ---------- vistes ---------- */
+function show(v) {
+  view = v;
+  for (const id of ['setup', 'home', 'new', 'count', 'lay', 'res']) $('v-' + id).classList.toggle('hide', id !== v);
+  if (v === 'count') requestAnimationFrame(() => { renderGrid(); });
+  updMic();
+}
+function setSync() {
+  const n = queue.length + cmdQ.length, el = $('sync');
+  if (authBad) { el.className = 'off'; el.textContent = '⚠ clau no vàlida'; }
+  else if (offline && n) { el.className = 'off'; el.textContent = '⚠ sense xarxa · ' + n + ' pendents'; }
+  else if (offline) { el.className = 'off'; el.textContent = '⚠ sense xarxa'; }
+  else if (n || inflight) { el.className = 'pend'; el.textContent = '⏳ ' + n + ' pendents'; }
+  else { el.className = 'ok'; el.textContent = '✓ desat'; }
+}
+let msgT;
+function msg(t, ms) {
+  const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT);
+  msgT = setTimeout(() => { m.classList.remove('on'); m.textContent = ''; fit(); }, ms || 3500); fit();
+}
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+
+/* ---------- connexió: pantalla de configuració ---------- */
+function readHash() {
+  try {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (h.get('u') && h.get('t')) { CFG = { u: h.get('u'), t: h.get('t') }; LS.s('cnn_cfg', CFG); history.replaceState(null, '', location.pathname + location.search); }
+  } catch (e) {}
+}
+function showSetup() {
+  $('cUrl').value = (CFG && CFG.u) || ''; $('cTok').value = (CFG && CFG.t) || ''; $('cMsg').textContent = '';
+  $('title').firstChild.nodeValue = 'Registre CN Navàs'; $('sub').textContent = ''; show('setup');
+}
+$('cSave').onclick = async () => {
+  const u = $('cUrl').value.trim(), t = $('cTok').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(u) || !t) { $('cMsg').textContent = 'L\'URL ha d\'acabar en /exec i cal la clau.'; return; }
+  $('cSave').disabled = true; $('cMsg').textContent = 'Comprovant…';
+  const old = CFG; CFG = { u, t };
+  try { await api('init'); LS.s('cnn_cfg', CFG); authBad = false; $('cMsg').textContent = ''; await boot(); }
+  catch (e) { CFG = old; $('cMsg').textContent = e.auth ? 'La clau no és correcta.' : 'No he pogut connectar. Revisa l\'URL i la connexió.'; }
+  $('cSave').disabled = false;
+};
+$('cfgBtn').onclick = showSetup;
+
+/* ---------- selector de nedadors ---------- */
+function buildPicker(host, selected) {
+  host.replaceChildren();
+  const mk = (list, label, open) => {
+    const wrap = document.createElement(open ? 'div' : 'details');
+    if (!open) { const s = document.createElement('summary'); s.textContent = label; wrap.appendChild(s); }
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const r of list) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = r.s; b.dataset.k = r.k;
+      b.setAttribute('aria-pressed', selected.has(r.k));
+      b.onclick = () => { if (selected.has(r.k)) selected.delete(r.k); else selected.add(r.k); b.setAttribute('aria-pressed', selected.has(r.k)); };
+      chips.appendChild(b);
+    }
+    if (open) {
+      const row = document.createElement('div'); row.className = 'row'; row.style.marginBottom = '8px';
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'sec'; all.textContent = 'Tots'; all.style.minHeight = '40px';
+      const none = document.createElement('button'); none.type = 'button'; none.className = 'sec'; none.textContent = 'Cap'; none.style.minHeight = '40px';
+      const sync = () => chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', selected.has(c.dataset.k)));
+      all.onclick = () => { list.forEach(r => selected.add(r.k)); sync(); };
+      none.onclick = () => { list.forEach(r => selected.delete(r.k)); sync(); };
+      row.append(all, none); wrap.appendChild(row);
+    }
+    wrap.appendChild(chips); host.appendChild(wrap);
+  };
+  mk(roster.filter(r => r.gr), 'Federats grans', true);
+  const others = roster.filter(r => !r.gr);
+  if (others.length) mk(others, 'Altres federats (' + others.length + ')', false);
+}
+
+/* ---------- inici ---------- */
+function renderHome() {
+  const host = $('homeList'); host.replaceChildren();
+  if (!sessions.length) { const p = document.createElement('p'); p.className = 'lbl'; p.textContent = 'Encara no hi ha cap sessió oberta.'; host.appendChild(p); }
+  for (const s of sessions) {
+    const b = document.createElement('button'); b.className = 'sec'; b.style.textAlign = 'left'; b.style.minHeight = '60px';
+    b.textContent = '▶ ' + s.nom + ' · ' + s.data;
+    b.onclick = () => openSession(s.id);
+    host.appendChild(b);
+  }
+  $('homeNote').textContent = offline ? 'Sense connexió: només es poden obrir sessions ja carregades.' : '';
+  $('title').firstChild.nodeValue = 'Registre CN Navàs'; $('sub').textContent = '';
+  show('home');
+}
+$('newBtn').onclick = () => {
+  $('fData').value = todayStr();
+  const sel = new Set(roster.filter(r => r.gr).map(r => r.k));
+  window._newSel = sel; buildPicker($('pickNew'), sel); show('new');
+};
+$('cancelNew').onclick = renderHome;
+$('fTipus').onchange = () => { const r = $('fTipus').value === 'repte'; if (r) { $('fObj').value = 100; $('fMet').value = 100; } };
+$('createBtn').onclick = async () => {
+  const sel = [...window._newSel];
+  if (!sel.length) { msg('Marca almenys un nedador.'); return; }
+  $('createBtn').disabled = true;
+  try {
+    const s = await api('createSession', { nom: $('fNom').value.trim() || 'Sessió', data: $('fData').value || todayStr(), tipus: $('fTipus').value, objectiu: +$('fObj').value || 100, metres: +$('fMet').value || 100, presents: sel, lay: LS.g('cnn_lay_last', null) });
+    sessions.unshift(s); LS.s('cnn_sessions', sessions); openSession(s.id);
+  } catch (e) { msg('No s\'ha pogut crear (cal connexió).', 5000); }
+  $('createBtn').disabled = false;
+};
+
+/* ---------- sessió ---------- */
+function openSession(id) {
+  sess = sessions.find(s => s.id === id) || null; if (!sess) return renderHome();
+  normSess(sess);
+  LS.s('cnn_sess', id); const sv = LS.g('cnn_srv_' + id, {}); srvReps = sv.reps || {}; srvOut = sv.out || {}; undoStack.length = 0; warnedNoClock = false;
+  $('title').firstChild.nodeValue = sess.nom; $('sub').textContent = sess.data;
+  show('count'); updClock(); refresh();
+}
+async function refresh() {
+  if (!sess || inflight || queue.length || cmdQ.length) return;
+  try {
+    const r = await api('get', sess.id);
+    if (inflight || queue.length || cmdQ.length) return;
+    offline = false; authBad = false;
+    if (r.session) {
+      sess = r.session; normSess(sess);
+      const i = sessions.findIndex(s => s.id === sess.id); if (i >= 0) sessions[i] = sess; LS.s('cnn_sessions', sessions);
+      if (r.session.estat === 'tancada' && MODE !== 'tv') { msg('Aquesta sessió ja està tancada.'); }
+    }
+    srvReps = r.reps || {}; srvOut = r.out || {}; LS.s('cnn_srv_' + sess.id, { reps: srvReps, out: srvOut });
+  } catch (e) { if (e.auth) authBad = true; else offline = true; }
+  setSync(); if (view === 'count') { renderGrid(); updClock(); } else if (view === 'res') renderRes();
+}
+function normSess(x) {
+  if (!Array.isArray(x.paus)) x.paus = [];
+  if (!x.lay || typeof x.lay !== 'object') x.lay = {};
+  if (!Array.isArray(x.lay.lanes)) x.lay.lanes = [];
+  if (!Array.isArray(x.lay.det)) x.lay.det = [];
+  x.lay.iv = Number(x.lay.iv) || 0;
+  return x;
+}
+/* tiempo efectivo: sin las pausas */
+function pausedUpTo(ts) { let p = 0; for (const q of sess.paus) { const end = q[1] || Date.now(); if (ts > q[0]) p += Math.min(ts, end) - q[0]; } return p; }
+const eff = ts => sess.inici ? ts - sess.inici - pausedUpTo(ts) : null;
+const isPaused = () => sess.paus.length && !sess.paus[sess.paus.length - 1][1];
+const iv = () => sess.lay.iv || 0;
+const isDet = k => sess.lay.det.indexOf(k) >= 0;
+function lastResumeAfter(ts) { let r = 0; for (const q of sess.paus) if (q[1] && q[1] > ts) r = Math.max(r, q[1]); return r; }
+function model() {
+  const reps = {}, out = {};
+  for (const k in srvReps) reps[k] = srvReps[k].slice();
+  for (const k in srvOut) out[k] = srvOut[k];
+  for (const e of queue) {
+    if (!sess || e.sid !== sess.id) continue;
+    if (e.x === 'S') { out[e.k] = [e.ts, e.dp, e.de]; continue; }
+    if (e.x === 'X') { delete out[e.k]; continue; }
+    const a = reps[e.k] || (reps[e.k] = []);
+    if (e.d > 0) { a.push([e.ts, e.sp, e.tr, e.de, e.dp, e.est ? 1 : 0]); delete out[e.k]; } else a.pop();
+  }
+  return { reps, out };
+}
+const cnt = (k, m) => (((m || model()).reps)[k] || []).length;
+function visibleKeys(m) {
+  const set = new Set(sess.presents);
+  for (const k in m.reps) if (m.reps[k].length) set.add(k);
+  for (const e of queue) if (e.sid === sess.id) set.add(e.k);
+  const ord = k => { const i = roster.findIndex(r => r.k === k); return i < 0 ? 999 : i; };
+  return [...set].filter(Boolean).sort((a, b) => ord(a) - ord(b));
+}
+const TH = () => [0, Math.ceil(sess.objectiu * .5), Math.ceil(sess.objectiu * .75), sess.objectiu];
+const LV = [null, { n: 'BRONZE', ic: '🥉' }, { n: 'PLATA', ic: '🥈' }, { n: 'OR', ic: '🥇' }];
+function lvl(n) { if (!sess || sess.tipus !== 'repte') return 0; const t = TH(); return n >= t[3] ? 3 : n >= t[2] ? 2 : n >= t[1] ? 1 : 0; }
+
+function lanesFor(m) {
+  const present = visibleKeys(m), ps = new Set(present);
+  const lanes = sess.lay.lanes.map(l => ({ n: l.n, ks: l.ks.filter(k => ps.has(k)) })).filter(l => l.ks.length);
+  const placed = new Set(lanes.flatMap(l => l.ks));
+  const rest = present.filter(k => !placed.has(k));
+  if (rest.length) lanes.push({ n: lanes.length ? 'Sense carril' : '', ks: rest });
+  return lanes;
+}
+function renderGrid() {
+  if (!sess) return;
+  const g = $('grid'), m = model(), lanes = lanesFor(m);
+  g.replaceChildren();
+  let total = 0, nsw = 0;
+  for (const L of lanes) {
+    const lane = document.createElement('div'); lane.className = 'lane';
+    if (L.n) { const h = document.createElement('div'); h.className = 'ln'; h.textContent = L.n; lane.appendChild(h); }
+    const lt = document.createElement('div'); lt.className = 'lt';
+    for (const k of L.ks) {
+      const a = m.reps[k] || [], n = a.length; total += n; nsw++;
+      const t = document.createElement('button'); t.className = 'tile l' + lvl(n) + (m.out[k] ? ' out' : ''); t.dataset.k = k; t.type = 'button';
+      const x = document.createElement('span'); x.className = 'nm'; x.textContent = nm(k);
+      const b = document.createElement('span'); b.className = 'ct'; b.textContent = n;
+      const c = document.createElement('span'); c.className = 'sp';
+      if (m.out[k]) c.textContent = '▶ nada'; else if (n) { const q = a[n - 1]; c.textContent = fmtSp(q[2] != null ? q[2] : q[1]); }
+      const d = document.createElement('i'); d.className = 'bar'; const e = document.createElement('b'); e.style.width = Math.max(0, Math.min(100, n / sess.objectiu * 100)) + '%'; d.appendChild(e);
+      t.append(x, b, c, d); lt.appendChild(t);
+    }
+    lane.appendChild(lt); g.appendChild(lane);
+  }
+  $('sub').textContent = sess.data + ' · ' + nsw + ' nedadors · ' + (total * sess.metres / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 1 }) + ' km';
+  fit(); setSync(); renderIv();
+}
+function fit() {
+  const g = $('grid'); if (!g || view !== 'count') return;
+  const lanes = [...g.querySelectorAll('.lane')]; if (!lanes.length) return;
+  const W = g.clientWidth - 12, H = g.clientHeight - 12; if (W <= 0 || H <= 0) return;
+  const GAP = 6, LBL = 16;
+  const sizes = lanes.map(l => l.querySelectorAll('.tile').length), labs = lanes.filter(l => l.querySelector('.ln')).length;
+  let best = null, wide = null;
+  for (let c = 2; c <= 7; c++) {
+    const rows = sizes.reduce((p, n) => p + Math.ceil(n / c), 0);
+    const th = (H - labs * LBL - GAP * (rows - sizes.length) - GAP * (lanes.length - 1)) / rows, tw = (W - GAP * (c - 1)) / c;
+    if (th <= 0) continue;
+    const score = Math.min(tw * 1.15, th);
+    if (!best || score > best.score + 0.5) best = { c, th, tw, score };
+    if (tw >= 62 && (!wide || score > wide.score + 0.5)) wide = { c, th, tw, score };   // millor opció amb noms que hi caben
+  }
+  if (wide) best = wide;
+  if (!best) best = { c: 4, th: 60, tw: 80 };
+  const { c, th, tw } = best;
+  lanes.forEach((l, i) => {
+    const rows = Math.ceil(sizes[i] / c);
+    l.style.height = (rows * th + GAP * (rows - 1) + (l.querySelector('.ln') ? LBL : 0)) + 'px';
+    const lt = l.querySelector('.lt'); lt.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; lt.style.gridAutoRows = th + 'px';
+  });
+  const cfs = Math.max(20, Math.min(th * .42, tw * .40)), nfs = Math.max(12, Math.min(th * .15, tw * .15)), sfs = Math.max(11, Math.min(th * .14, tw * .14));
+  g.querySelectorAll('.ct').forEach(x => x.style.fontSize = cfs + 'px');
+  g.querySelectorAll('.nm').forEach(x => x.style.fontSize = nfs + 'px');
+  g.querySelectorAll('.sp').forEach(x => x.style.fontSize = sfs + 'px');
+}
+addEventListener('resize', fit);
+
+/* ---------- cronòmetre (amb pausa) ---------- */
+function updClock() {
+  if (!sess) return;
+  const el = $('clk'), b = $('clkBtn'), pz = $('pz');
+  pz.textContent = '';
+  if (!sess.inici) { el.textContent = '0:00:00'; el.className = ''; b.textContent = '▶ INICIAR'; b.className = ''; b.disabled = false; return; }
+  if (sess.final) { el.textContent = fmtHMS(eff(sess.final)); el.className = ''; b.textContent = 'Aturat'; b.className = ''; b.disabled = true; return; }
+  el.textContent = fmtHMS(eff(Date.now()));
+  if (isPaused()) { el.className = ''; b.textContent = '▶ REPRENDRE'; b.className = 'res'; b.disabled = false; pz.textContent = '⏸ PAUSA ' + fmtHMS(Date.now() - sess.paus[sess.paus.length - 1][0]); }
+  else { el.className = 'run'; b.textContent = '⏸ PAUSA'; b.className = 'stop'; b.disabled = false; }
+}
+setInterval(() => { if (view === 'count') updClock(); }, 200);
+function addCmd(c) { cmdQ.push(c); LS.s('cnn_cmd', cmdQ); }
+$('clkBtn').onclick = () => {
+  if (!sess || MODE === 'tv') return;
+  const now = Date.now();
+  if (!sess.inici) { sess.inici = now; persistSess(); addCmd({ a: 'start', p: [sess.id, now] }); buzz(60); }
+  else if (!sess.final) {
+    if (isPaused()) { sess.paus[sess.paus.length - 1][1] = now; addCmd({ a: 'resume', p: [sess.id, now] }); msg('Cronòmetre en marxa.', 1500); }
+    else { sess.paus.push([now, 0]); addCmd({ a: 'pause', p: [sess.id, now] }); msg('Pausa: el temps parat no compta als 100.', 2500); }
+    persistSess(); buzz(40);
+  }
+  updClock(); flush();
+};
+function persistSess() { const i = sessions.findIndex(s => s.id === sess.id); if (i >= 0) sessions[i] = sess; LS.s('cnn_sessions', sessions); }
+function saveLayout() {
+  persistSess(); LS.s('cnn_lay_last', sess.lay);
+  cmdQ = cmdQ.filter(c => !(c.a === 'setLayout' && c.p[0] === sess.id)); cmdQ.push({ a: 'setLayout', p: [sess.id, JSON.stringify(sess.lay)] }); LS.s('cnn_cmd', cmdQ); flush();
+}
+/* interval de sortida */
+const IVS = [['Lliure', 0], ['1\'20\'\'', 80000], ['1\'25\'\'', 85000], ['1\'30\'\'', 90000], ['1\'40\'\'', 100000], ['2\'00\'\'', 120000]];
+function renderIv() {
+  const row = $('ivrow'); if (!row || !sess) return;
+  row.replaceChildren();
+  const l = document.createElement('b'); l.textContent = 'Sortida'; row.appendChild(l);
+  let known = false;
+  for (const [t, v] of IVS) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = iv() === v ? 'on' : ''; if (iv() === v) known = true;
+    b.onclick = () => setIv(v); row.appendChild(b);
+  }
+  const c = document.createElement('button'); c.type = 'button'; c.textContent = known ? '✎' : '✎ ' + fmtSp(iv()); c.className = known ? '' : 'on';
+  c.onclick = () => { const v = prompt('Interval de sortida (mm:ss), p. ex. 1:35', iv() ? fmtSp(iv()) : '1:30'); if (v == null) return; const mm = /^(\d+):(\d{1,2})$/.exec(v.trim()); if (!mm) { msg('Format mm:ss'); return; } setIv((+mm[1] * 60 + +mm[2]) * 1000); };
+  row.appendChild(c);
+}
+function setIv(v) { if (!sess || MODE === 'tv') return; sess.lay.iv = v; saveLayout(); renderIv(); msg(v ? 'Sortida: ' + fmtSp(v) + ' · es calculen treball i descans' : 'Sortida lliure: només el cicle de cada 100', 2500); }
+
+/* ---------- tocs ---------- */
+function push(k, d, f) {
+  const e = Object.assign({ sid: sess.id, k, d, x: 'L', ts: Date.now(), t: null, sp: null, tr: null, de: null, dp: null, est: 0, iv: iv(), cid: uid(), dev }, f || {});
+  queue.push(e); LS.s('cnn_queue', queue); undoStack.push(e); renderGrid(); flush(); return e;
+}
+/** Arribada d'un nedador a la paret (+1 de 100) amb cicle, treball i descans */
+function arrive(k, now) {
+  const m = model(), list = m.reps[k] || [];
+  const f = {};
+  if (sess.inici) {
+    const ef = eff(now); f.t = ef;
+    const prev = list.length ? list[list.length - 1] : null;
+    const prevEff = prev ? eff(prev[0]) : 0;
+    f.sp = ef - prevEff;
+    const o = m.out[k];
+    if (o) { f.dp = o[1]; f.tr = ef - o[1]; f.de = o[2]; f.est = 0; }          // mesurat (2 tocs)
+    else if (iv() > 0) {                                                          // estimat amb la sortida programada
+      let nd = !prev ? 0 : (prev[4] == null ? prevEff : Math.max(prev[4] + iv(), prevEff));
+      const lr = lastResumeAfter(prev ? prev[0] : sess.inici); if (lr) nd = Math.max(eff(lr), prevEff);   // després d'una pausa, la sortida és fresca
+      f.dp = nd; f.tr = ef - nd; f.de = prev ? Math.max(0, nd - prevEff) : 0; f.est = 1;
+      if (f.tr <= 0 || f.de < 0) { f.tr = null; f.de = null; f.dp = null; f.est = 0; }
+    }
+  } else if (!warnedNoClock) { warnedNoClock = true; msg('Compta però sense temps: primer prem INICIAR.', 4000); }
+  const before = list.length; push(k, 1, f);
+  return before + 1;
+}
+/** Sortida de la paret (només nedadors en mode detall) */
+function depart(k, now) {
+  if (!sess.inici) { msg('Primer prem INICIAR.'); return; }
+  const m = model(), list = m.reps[k] || [];
+  const ef = eff(now), prevEff = list.length ? eff(list[list.length - 1][0]) : 0;
+  push(k, 0, { x: 'S', t: ef, dp: ef, de: ef - prevEff });
+}
+function tapTile(k) {
+  if (!sess || MODE === 'tv') return;
+  const t = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]');
+  const now = Date.now();
+  const m = model();
+  if (minus) {
+    if (!(m.reps[k] || []).length) { msg(nm(k) + ' ja està a 0.'); return; }
+    push(k, -1); buzz(30); msg('−1 a ' + nm(k)); return;
+  }
+  if (isDet(k) && !m.out[k]) {
+    if (lastTap[k] && now - lastTap[k] < 800) return;
+    lastTap[k] = now; depart(k, now); buzz(20); return;
+  }
+  if (lastTap[k] && now - lastTap[k] < DEBOUNCE) { if (t) { t.classList.add('dup'); setTimeout(() => t.classList.remove('dup'), 400); } msg(nm(k) + ' ja apuntat ara mateix.', 1500); buzz([20, 40, 20]); return; }
+  lastTap[k] = now;
+  const after = arrive(k, now);
+  buzz(25);
+  const th = TH();
+  if (sess.tipus === 'repte') for (let i = 1; i <= 3; i++) if (after === th[i]) {
+    const mm = after * sess.metres;
+    msg(LV[i].ic + ' ' + nm(k) + ' · ' + fmtM(mm) + (i === 3 && sess.objectiu === 100 && sess.metres === 100 ? ' · diploma + gorro' : ' · diploma'), 9000); buzz([120, 60, 120, 60, 200]);
+  }
+  const el = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]'); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 250); }
+}
+$('grid').addEventListener('click', ev => { const t = ev.target.closest('.tile'); if (t) tapTile(t.dataset.k); });
+function doUndo() {
+  const e = undoStack.pop(); if (!e) { msg('No hi ha res a desfer.'); return false; }
+  delete lastTap[e.k];
+  if (e.x === 'S') push(e.k, 0, { x: 'X' });
+  else push(e.k, -e.d);
+  undoStack.pop(); msg('Desfet: ' + nm(e.k)); return true;
+}
+$('undo').onclick = doUndo;
+$('minus').onclick = () => { minus = !minus; document.body.classList.toggle('minus', minus); $('minus').textContent = minus ? '− Corregir (ACTIU)' : '− Corregir'; };
+
+/* ---------- veu ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+let lang = LS.g('cnn_lang', 'ca-ES');
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+function aliasMap() {
+  const al = {};
+  const add = (a, k) => { if (!a) return; (al[a] = al[a] || new Set()).add(k); };
+  for (const k of visibleKeys(model())) {
+    const s = norm(nm(k)); add(s, k); add(s.split(' ')[0], k); add(norm(k.split(' ')[0]), k);
+    if (s.split(' ').length > 1) add(s.split(' ').slice(0, 2).join(' '), k);
+  }
+  return al;
+}
+function findName(tokens, i, al) {
+  if (i + 1 < tokens.length) { const two = tokens[i] + ' ' + tokens[i + 1]; if (al[two] && al[two].size === 1) return { k: [...al[two]][0], n: 2 }; }
+  const one = tokens[i];
+  if (al[one]) return al[one].size === 1 ? { k: [...al[one]][0], n: 1 } : { amb: [...al[one]], n: 1 };
+  if (one.length >= 4) {
+    let best = null, bd = 99, tie = false;
+    for (const a in al) { if (a.indexOf(' ') >= 0) continue; const d = lev(one, a); if (d < bd) { bd = d; best = a; tie = false; } else if (d === bd) tie = true; }
+    if (best && !tie && bd <= (one.length >= 6 ? 2 : 1) && al[best].size === 1) return { k: [...al[best]][0], n: 1 };
+  }
+  return null;
+}
+function handleSpeech(text) {
+  if (!sess) return;
+  const tokens = norm(text).split(' ').filter(Boolean); if (!tokens.length) return;
+  const al = aliasMap(); const done = [], miss = [];
+  let neg = false, acted = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const w = tokens[i];
+    if (/^(desfer|desfes|deshacer|deshaz|desfet)$/.test(w)) { doUndo(); acted = true; continue; }
+    if (/^(menys|menos|corregeix|corregir|corrige|treu|quita|resta)$/.test(w)) { neg = true; continue; }
+    const f = findName(tokens, i, al);
+    if (!f) continue;
+    if (f.amb) { miss.push(f.amb.map(nm).join(' / ')); i += f.n - 1; continue; }
+    i += f.n - 1;
+    if (neg) { neg = false; if (cnt(f.k) > 0) { push(f.k, -1); done.push('−1 ' + nm(f.k)); } continue; }
+    const now = Date.now(), m0 = model();
+    if (isDet(f.k) && !m0.out[f.k]) { if (lastTap[f.k] && now - lastTap[f.k] < 800) continue; lastTap[f.k] = now; depart(f.k, now); done.push('▶ ' + nm(f.k)); continue; }
+    if (lastTap[f.k] && now - lastTap[f.k] < DEBOUNCE) continue;
+    lastTap[f.k] = now;
+    arrive(f.k, now); done.push('+1 ' + nm(f.k));
+  }
+  if (done.length) { buzz(25); msg('🎤 ' + done.join(' · '), 3500); }
+  else if (miss.length) msg('🎤 Quin? ' + miss.join(' o '), 4000);
+  else if (!acted) msg('🎤 «' + text + '» — no he entès cap nom', 3000);
+}
+function startRec() {
+  if (!SR) return;
+  rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
+  rec.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) handleSpeech(ev.results[i][0].transcript); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { listening = false; updMic(); msg('Cal donar permís al micròfon.', 5000); } };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch (e) {} } else updMic(); };
+  try { rec.start(); } catch (e) {}
+}
+function updMic() {
+  const b = $('mic'); if (!b) return;
+  if (!SR || MODE === 'tv') { b.classList.add('hide'); return; }
+  b.classList.remove('hide'); b.classList.toggle('on', listening); b.textContent = listening ? '🎤 Escoltant' : '🎤 Veu';
+}
+$('mic').onclick = () => {
+  if (!SR) return;
+  listening = !listening; updMic();
+  if (listening) startRec(); else { try { rec && rec.stop(); } catch (e) {} }
+};
+
+/* ---------- enviament amb cua i reintents ---------- */
+async function flush() {
+  if (inflight || authBad) { setSync(); return; }
+  if (!queue.length && !cmdQ.length) { setSync(); return; }
+  inflight = true; setSync();
+  try {
+    while (cmdQ.length) {
+      const c = cmdQ[0]; const r = await api(c.a, ...c.p);
+      if (c.a === 'start' && sess && sess.id === c.p[0] && r && r !== sess.inici) { sess.inici = r; persistSess(); }
+      cmdQ.shift(); LS.s('cnn_cmd', cmdQ);
+    }
+    if (queue.length) {
+      const sid = queue[0].sid; const batch = queue.filter(e => e.sid === sid).slice(0, 40);
+      const r = await api('addEvents', sid, batch);
+      queue = queue.filter(e => batch.indexOf(e) < 0); LS.s('cnn_queue', queue);
+      if (sess && sess.id === sid) { srvReps = r.reps || {}; srvOut = r.out || {}; LS.s('cnn_srv_' + sid, { reps: srvReps, out: srvOut }); }
+    }
+    fails = 0; offline = false;
+  } catch (e) {
+    inflight = false;
+    if (e.auth) { authBad = true; setSync(); msg('La clau ja no és vàlida: revisa la connexió.', 6000); return; }
+    fails++; offline = true; setSync();
+    setTimeout(flush, Math.min(15000, 1500 * fails)); return;
+  }
+  inflight = false; setSync(); if (view === 'count') { renderGrid(); updClock(); }
+  if (queue.length || cmdQ.length) flush();
+}
+addEventListener('online', () => { offline = false; flush(); refresh(); });
+setInterval(() => {
+  if (!CFG) return;
+  if (MODE === 'tv' && !sess && document.visibilityState === 'visible') { boot(); return; }
+  if (document.visibilityState === 'visible' && sess && !inflight && !queue.length && !cmdQ.length) refresh();
+  else if ((queue.length || cmdQ.length) && !inflight) flush();
+}, MODE === 'tv' ? 5000 : 8000);
+
+/* ---------- menú ---------- */
+function openMenu() {
+  const sh = $('menuSheet'); sh.replaceChildren();
+  const add = (txt, fn, cls) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.onclick = () => { fn(); }; sh.appendChild(b); return b; };
+  add('Col·locar nedadors (carrils i ordre)', () => { closeMenu(); openLayout(); }, 'sec');
+  add('Qui ha vingut avui', editPresents, 'sec');
+  add('Resultats', () => { closeMenu(); renderRes(); show('res'); }, 'sec');
+  if (SR) add('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà') + ' (canviar)', () => { lang = lang === 'ca-ES' ? 'es-ES' : 'ca-ES'; LS.s('cnn_lang', lang); if (listening) { try { rec.stop(); } catch (e) {} } closeMenu(); msg('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà')); }, 'sec');
+  add('Aturar el cronòmetre definitivament', stopClock, 'sec');
+  add('Reiniciar el cronòmetre', resetClock, 'sec');
+  add('Pantalla gran (enllaç)', showTvLink, 'sec');
+  add('Tancar la sessió (desa el resum)', closeSessionUI, 'sec');
+  add('Canviar de sessió', () => { closeMenu(); renderHome(); }, 'sec');
+  add('Tancar menú', closeMenu, 'sec');
+  $('menu').classList.remove('hide');
+}
+function closeMenu() { $('menu').classList.add('hide'); }
+$('menuBtn').onclick = openMenu;
+$('menu').addEventListener('click', e => { if (e.target === $('menu')) closeMenu(); });
+function editPresents() {
+  const sh = $('menuSheet'); sh.replaceChildren();
+  const h = document.createElement('b'); h.textContent = 'Qui ha vingut avui?'; sh.appendChild(h);
+  const host = document.createElement('div'); sh.appendChild(host);
+  const sel = new Set(sess.presents); buildPicker(host, sel);
+  const ok = document.createElement('button'); ok.textContent = 'Desar'; sh.appendChild(ok);
+  ok.onclick = async () => {
+    sess.presents = [...sel]; persistSess();
+    closeMenu(); renderGrid();
+    try { await api('setPresents', sess.id, sess.presents); } catch (e) { msg('Canvi desat només aquí; es farà quan hi hagi xarxa.', 5000); }
+  };
+}
+async function stopClock() {
+  if (!sess.inici || sess.final) { closeMenu(); return; }
+  if (!confirm('Aturar el cronòmetre per a tota la sessió? Els tocs ja apuntats es mantenen.')) return;
+  closeMenu(); const now = Date.now();
+  if (isPaused()) { sess.paus[sess.paus.length - 1][1] = now; addCmd({ a: 'resume', p: [sess.id, now] }); }
+  sess.final = now; persistSess(); addCmd({ a: 'stop', p: [sess.id, now] }); updClock(); flush();
+}
+async function resetClock() {
+  if (!confirm('Reiniciar el cronòmetre? Els tocs ja apuntats es mantenen, però els temps nous comptaran des d\'un nou inici.')) return;
+  closeMenu(); sess.inici = 0; sess.final = 0; sess.paus = []; persistSess(); updClock();
+  try { await api('resetClock', sess.id); msg('Cronòmetre a zero.'); } catch (e) { msg('Cronòmetre a zero només aquí; torna-ho a fer amb xarxa.', 5000); }
+}
+async function closeSessionUI() {
+  if (!confirm('Tancar la sessió? Es desa el resum i desapareix de la llista.')) return;
+  closeMenu();
+  try {
+    let guard = 0; while ((queue.length || cmdQ.length) && guard++ < 20) { await flush(); await new Promise(r => setTimeout(r, 400)); }
+    if (queue.length || cmdQ.length) throw new Error('pend');
+    await api('closeSession', sess.id);
+    sessions = sessions.filter(s => s.id !== sess.id); LS.s('cnn_sessions', sessions); sess = null; LS.s('cnn_sess', null);
+    renderHome(); msg('Sessió tancada i resum desat.', 5000);
+  } catch (e) { msg('No s\'ha pogut tancar: encara hi ha tocs pendents o falta xarxa.', 6000); }
+}
+function showTvLink() {
+  const sh = $('menuSheet'); sh.replaceChildren();
+  const p = document.createElement('p'); p.textContent = 'Obre aquest enllaç a l\'ordinador o la tele de la piscina (porta la clau, no el comparteixis):'; sh.appendChild(p);
+  const u = document.createElement('input'); u.readOnly = true;
+  u.value = location.origin + location.pathname + '?v=tv#u=' + encodeURIComponent(CFG.u) + '&t=' + encodeURIComponent(CFG.t); u.onfocus = () => u.select(); sh.appendChild(u);
+  const c = document.createElement('button'); c.textContent = 'Tancar'; c.className = 'sec'; c.onclick = closeMenu; sh.appendChild(c);
+}
+
+/* ---------- col·locar nedadors (carrils i ordre) ---------- */
+let ed = null, edSel = 0, edPick = null;
+function openLayout() {
+  ed = JSON.parse(JSON.stringify(sess.lay)); normSess({ paus: [], lay: ed });
+  if (!ed.lanes.length) ed.lanes.push({ n: 'Carril 1', ks: [] });
+  edSel = 0; edPick = null; renderLayout(); show('lay');
+}
+function layPresent() { return visibleKeys(model()); }
+function renderLayout() {
+  const present = new Set(layPresent());
+  ed.lanes.forEach(l => { l.ks = l.ks.filter(k => present.has(k)); });
+  const placed = new Set(ed.lanes.flatMap(l => l.ks));
+  const host = $('layLanes'); host.replaceChildren();
+  ed.lanes.forEach((l, li) => {
+    const box = document.createElement('div'); box.className = 'edl' + (li === edSel ? ' sel' : '');
+    const hd = document.createElement('div'); hd.className = 'hd';
+    const nb = document.createElement('button'); nb.className = 'nmb'; nb.textContent = (li === edSel ? '● ' : '○ ') + l.n; nb.onclick = () => { edSel = li; edPick = null; renderLayout(); };
+    const rn = document.createElement('button'); rn.className = 'sec'; rn.textContent = '✎'; rn.onclick = () => { const v = prompt('Nom del carril', l.n); if (v && v.trim()) { l.n = v.trim(); renderLayout(); } };
+    const up = document.createElement('button'); up.className = 'sec'; up.textContent = '▲'; up.onclick = () => { if (li > 0) { [ed.lanes[li - 1], ed.lanes[li]] = [ed.lanes[li], ed.lanes[li - 1]]; if (edSel === li) edSel = li - 1; else if (edSel === li - 1) edSel = li; renderLayout(); } };
+    const dn = document.createElement('button'); dn.className = 'sec'; dn.textContent = '▼'; dn.onclick = () => { if (li < ed.lanes.length - 1) { [ed.lanes[li + 1], ed.lanes[li]] = [ed.lanes[li], ed.lanes[li + 1]]; if (edSel === li) edSel = li + 1; else if (edSel === li + 1) edSel = li; renderLayout(); } };
+    const rm = document.createElement('button'); rm.className = 'sec'; rm.textContent = '✕'; rm.onclick = () => { ed.lanes.splice(li, 1); if (!ed.lanes.length) ed.lanes.push({ n: 'Carril 1', ks: [] }); edSel = Math.min(edSel, ed.lanes.length - 1); renderLayout(); };
+    hd.append(nb, rn, up, dn, rm); box.appendChild(hd);
+    const chips = document.createElement('div'); chips.className = 'chips';
+    l.ks.forEach((k, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip' + (edPick && edPick.li === li && edPick.i === i ? ' pick' : ''); c.textContent = (i + 1) + ' · ' + nm(k);
+      c.onclick = () => { edPick = (edPick && edPick.li === li && edPick.i === i) ? null : { li, i }; renderLayout(); };
+      chips.appendChild(c);
+    });
+    box.appendChild(chips);
+    if (edPick && edPick.li === li) {
+      const tb = document.createElement('div'); tb.className = 'tools';
+      const mk = (t, fn) => { const b = document.createElement('button'); b.className = 'sec'; b.textContent = t; b.onclick = fn; tb.appendChild(b); };
+      mk('◀ Abans', () => { const i = edPick.i; if (i > 0) { [l.ks[i - 1], l.ks[i]] = [l.ks[i], l.ks[i - 1]]; edPick.i = i - 1; } renderLayout(); });
+      mk('Després ▶', () => { const i = edPick.i; if (i < l.ks.length - 1) { [l.ks[i + 1], l.ks[i]] = [l.ks[i], l.ks[i + 1]]; edPick.i = i + 1; } renderLayout(); });
+      mk('Treure', () => { l.ks.splice(edPick.i, 1); edPick = null; renderLayout(); });
+      box.appendChild(tb);
+    }
+    host.appendChild(box);
+  });
+  const pool = $('layPool'); pool.replaceChildren();
+  const free = [...present].filter(k => !placed.has(k)).sort((a, b) => roster.findIndex(r => r.k === a) - roster.findIndex(r => r.k === b));
+  if (!free.length) { const p = document.createElement('span'); p.className = 'lbl'; p.textContent = 'Tots col·locats.'; pool.appendChild(p); }
+  free.forEach(k => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = nm(k); c.onclick = () => { ed.lanes[edSel].ks.push(k); renderLayout(); }; pool.appendChild(c); });
+  const det = $('layDet'); det.replaceChildren();
+  [...present].sort((a, b) => roster.findIndex(r => r.k === a) - roster.findIndex(r => r.k === b)).forEach(k => {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = nm(k); c.setAttribute('aria-pressed', ed.det.indexOf(k) >= 0);
+    c.onclick = () => { const i = ed.det.indexOf(k); if (i >= 0) ed.det.splice(i, 1); else ed.det.push(k); renderLayout(); }; det.appendChild(c);
+  });
+}
+$('layAdd').onclick = () => { ed.lanes.push({ n: 'Carril ' + (ed.lanes.length + 1), ks: [] }); edSel = ed.lanes.length - 1; edPick = null; renderLayout(); };
+$('laySort').onclick = () => {
+  const m = model();
+  const avg = k => { const a = (m.reps[k] || []).map(x => x[1]).filter(x => x != null); return a.length ? a.reduce((p, c) => p + c, 0) / a.length : 1e12; };
+  ed.lanes.forEach(l => l.ks.sort((a, b) => avg(a) - avg(b))); edPick = null; renderLayout(); msg('Ordenats del més ràpid al més lent (segons els cicles ja fets).', 3500);
+};
+$('layCancel').onclick = () => show('count');
+$('layOk').onclick = () => { sess.lay = ed; saveLayout(); show('count'); };
+
+/* ---------- resultats ---------- */
+function renderRes() {
+  const m = model(), ks = visibleKeys(m);
+  const avg = arr => arr.length ? arr.reduce((p, c) => p + c, 0) / arr.length : null;
+  const rows = ks.map(k => {
+    const a = m.reps[k] || [];
+    const sps = a.map(x => x[1]).filter(x => x != null), trs = a.map(x => x[2]).filter(x => x != null), des = a.map(x => x[3]).filter(x => x != null);
+    const est = a.some(x => x[5]);
+    return { k, n: a.length, tr: avg(trs), de: avg(des), cy: avg(sps), best: trs.length ? Math.min(...trs) : (sps.length ? Math.min(...sps) : null), est };
+  }).sort((a, b) => b.n - a.n);
+  const body = $('resBody'); body.replaceChildren();
+  let tot = 0;
+  for (const r of rows) {
+    tot += r.n; const tr = document.createElement('tr');
+    const l = lvl(r.n), mark = r.est ? '≈' : '';
+    for (const [v, cls] of [[(l ? LV[l].ic + ' ' : '') + nm(r.k), ''], [r.n, 'n'], [r.tr != null ? mark + fmtSp(r.tr, 1) : fmtSp(r.cy, 1), 'n'], [r.de != null ? mark + fmtSp(r.de, 1) : '', 'n'], [fmtSp(r.best, 1), 'n']]) {
+      const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  let parat = 0; for (const q of sess.paus) parat += ((q[1] || sess.final || Date.now()) - q[0]);
+  $('resTot').textContent = 'Total club: ' + (tot * sess.metres / 1000).toLocaleString('ca-ES', { maximumFractionDigits: 1 }) + ' km' + (parat ? ' · temps parat: ' + fmtHMS(parat) : '') + ' · ≈ = treball i descans estimats amb la sortida programada; sense ≈ = mesurats amb 2 tocs. Sense dades de treball es mostra el cicle.';
+}
+$('backBtn').onclick = () => show('count');
+$('saveBtn').onclick = async () => {
+  $('saveBtn').disabled = true;
+  try {
+    let guard = 0; while ((queue.length || cmdQ.length) && guard++ < 20) { await flush(); await new Promise(r => setTimeout(r, 400)); }
+    if (queue.length || cmdQ.length) throw new Error('pend');
+    const n = await api('saveSummary', sess.id); msg('Resum desat a APP RESUM (' + n + ' nedadors).', 5000);
+  } catch (e) { msg('No s\'ha pogut desar: encara hi ha tocs pendents o falta xarxa.', 6000); }
+  $('saveBtn').disabled = false;
+};
+
+/* ---------- arrencada ---------- */
+async function boot() {
+  if (MODE === 'tv') document.body.classList.add('tv');
+  readHash();
+  queue = LS.g('cnn_queue', []); cmdQ = LS.g('cnn_cmd', []);
+  if (!CFG) { showSetup(); return; }
+  try {
+    const r = await api('init'); roster = r.roster; sessions = r.sessions; offline = false; authBad = false;
+    LS.s('cnn_roster', roster); LS.s('cnn_sessions', sessions);
+  } catch (e) {
+    if (e.auth) { authBad = true; showSetup(); $('cMsg').textContent = 'La clau no és correcta.'; return; }
+    roster = LS.g('cnn_roster', []); sessions = LS.g('cnn_sessions', []); offline = true;
+  }
+  byKey = {}; roster.forEach(r => byKey[r.k] = r);
+  setSync();
+  if (MODE === 'tv') { if (sessions[0]) openSession(sessions[0].id); else renderHome(); return; }
+  const last = LS.g('cnn_sess', null);
+  if (last && sessions.some(s => s.id === last)) openSession(last); else renderHome();
+  if (queue.length || cmdQ.length) flush();
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} refresh(); flush(); } });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
+</script>
+</body>
+</html>
