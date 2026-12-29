@@ -15,6 +15,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 button{font:inherit;border:0;border-radius:12px;min-height:48px;padding:0 14px;background:var(--pool);color:#fff;font-weight:600}
 button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#fff;color:var(--bad);border:2px solid var(--bad)}
 button:disabled{opacity:.45}
 input,select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;color:var(--ink)}
 .hide{display:none!important}
@@ -191,6 +192,7 @@ const nm = k => (byKey[k] && byKey[k].s) || k;
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtM = m => m.toLocaleString('ca-ES') + ' m';
 const pad2 = n => String(n).padStart(2, '0');
+function fmtHMSd(ms) { const t = Math.max(0, Math.floor(ms / 10)); const d = t % 100, s = Math.floor(t / 100); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + pad2(m) + ':' + pad2(s % 60) + ',' + pad2(d); }
 function fmtHMS(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + pad2(m) + ':' + pad2(s % 60); }
 function fmtSp(ms, dec) {
   if (ms == null || isNaN(ms)) return '';
@@ -434,13 +436,13 @@ function updClock() {
   if (!sess) return;
   const el = $('clk'), b = $('clkBtn'), pz = $('pz');
   pz.textContent = '';
-  if (!sess.inici) { el.textContent = '0:00:00'; el.className = ''; b.textContent = '▶ INICIAR'; b.className = ''; b.disabled = false; return; }
-  if (sess.final) { el.textContent = fmtHMS(eff(sess.final)); el.className = ''; b.textContent = 'Aturat'; b.className = ''; b.disabled = true; return; }
-  el.textContent = fmtHMS(eff(Date.now()));
-  if (isPaused()) { el.className = ''; b.textContent = '▶ REPRENDRE'; b.className = 'res'; b.disabled = false; pz.textContent = '⏸ PAUSA ' + fmtHMS(Date.now() - sess.paus[sess.paus.length - 1][0]); }
+  if (!sess.inici) { el.textContent = '0:00:00,00'; el.className = ''; b.textContent = '▶ INICIAR'; b.className = ''; b.disabled = false; return; }
+  if (sess.final) { el.textContent = fmtHMSd(eff(sess.final)); el.className = ''; b.textContent = 'Aturat'; b.className = ''; b.disabled = true; return; }
+  el.textContent = fmtHMSd(eff(Date.now()));
+  if (isPaused()) { el.className = ''; b.textContent = '▶ REPRENDRE'; b.className = 'res'; b.disabled = false; pz.textContent = '⏸ PAUSA ' + fmtHMSd(Date.now() - sess.paus[sess.paus.length - 1][0]); }
   else { el.className = 'run'; b.textContent = '⏸ PAUSA'; b.className = 'stop'; b.disabled = false; }
 }
-setInterval(() => { if (view === 'count') updClock(); }, 200);
+setInterval(() => { if (view === 'count') updClock(); }, 40);
 function addCmd(c) { cmdQ.push(c); LS.s('cnn_cmd', cmdQ); }
 $('clkBtn').onclick = () => {
   if (!sess || MODE === 'tv') return;
@@ -662,6 +664,7 @@ function openMenu() {
   if (SR) add('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà') + ' (canviar)', () => { lang = lang === 'ca-ES' ? 'es-ES' : 'ca-ES'; LS.s('cnn_lang', lang); if (listening) { try { rec.stop(); } catch (e) {} } closeMenu(); msg('Idioma de la veu: ' + (lang === 'ca-ES' ? 'català' : 'castellà')); }, 'sec');
   add('Aturar el cronòmetre definitivament', stopClock, 'sec');
   add('Reiniciar el cronòmetre', resetClock, 'sec');
+  add('Esborrar tot i tornar a començar', wipeSession, 'danger');
   add('Pantalla gran (enllaç)', showTvLink, 'sec');
   add('Tancar la sessió (desa el resum)', closeSessionUI, 'sec');
   add('Canviar de sessió', () => { closeMenu(); renderHome(); }, 'sec');
@@ -689,6 +692,17 @@ async function stopClock() {
   closeMenu(); const now = Date.now();
   if (isPaused()) { sess.paus[sess.paus.length - 1][1] = now; addCmd({ a: 'resume', p: [sess.id, now] }); }
   sess.final = now; persistSess(); addCmd({ a: 'stop', p: [sess.id, now] }); updClock(); flush();
+}
+async function wipeSession() {
+  if (!confirm('Esborrar TOTS els tocs i el cronòmetre d\'aquesta sessió i tornar a començar? No es pot desfer.')) return;
+  closeMenu();
+  const sid = sess.id;
+  queue = queue.filter(e => e.sid !== sid); LS.s('cnn_queue', queue);
+  cmdQ = cmdQ.filter(c => c.p[0] !== sid); LS.s('cnn_cmd', cmdQ);
+  srvReps = {}; srvOut = {}; LS.s('cnn_srv_' + sid, { reps: {}, out: {} });
+  undoStack.length = 0; for (const k in lastTap) delete lastTap[k]; warnedNoClock = false;
+  sess.inici = 0; sess.final = 0; sess.paus = []; persistSess(); renderGrid(); updClock();
+  try { await api('clearSession', sid); msg('Tot esborrat. Torna a començar.', 3000); } catch (e) { msg('Esborrat només aquí. Torna-ho a fer amb xarxa perquè s\'esborri també del Sheet.', 6000); }
 }
 async function resetClock() {
   if (!confirm('Reiniciar el cronòmetre? Els tocs ja apuntats es mantenen, però els temps nous comptaran des d\'un nou inici.')) return;
