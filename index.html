@@ -24,13 +24,13 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px s
 #top small{display:block;font-weight:400;opacity:.8;font-size:12px}
 #sync{font-size:12px;padding:4px 10px;border-radius:999px;background:#ffffff26;white-space:nowrap}
 #sync.ok{background:#1aa36f}#sync.pend{background:#e0a21b;color:#1b1400}#sync.off{background:var(--bad)}
-#chrono{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line)}
-#clk{font-variant-numeric:tabular-nums;font-weight:800;font-size:34px;line-height:1;letter-spacing:.5px}
+#chrono{flex:0 0 auto;display:flex;flex-direction:row-reverse;align-items:center;gap:10px;padding:3px 10px;background:#fff;border-bottom:1px solid var(--line)}
+#clk{font-variant-numeric:tabular-nums;font-weight:800;font-size:22px;line-height:1;letter-spacing:.5px}
 #clk.run{color:var(--ok)}
-#clkBtn{min-height:46px;min-width:128px;background:var(--ok)}
+#clkBtn{min-height:40px;min-width:120px;background:var(--ok)}
 #clkBtn.stop{background:#e0a21b;color:#1b1400}
 #clkBtn.res{background:var(--ok)}
-#clkBox{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#clkBox{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:0}
 #pz{font-size:13px;font-weight:700;color:#b87400;min-height:15px}
 #bbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f6fafd;border-bottom:1px solid var(--line)}
 #bbar .bn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -104,8 +104,8 @@ details summary{min-height:44px;display:flex;align-items:center;color:var(--mut)
 .lane{flex:0 0 auto;display:flex;flex-direction:column;min-height:0}
 .ln{flex:0 0 auto;height:16px;font-size:12px;line-height:16px;font-weight:800;color:var(--deep);letter-spacing:.5px;text-transform:uppercase;padding:0 4px}
 .lt{flex:1 1 auto;min-height:0;display:grid;gap:6px}
-.tile{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;line-height:1}
-.tile .nm{font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:4px;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;line-height:1}
+.tile .nm{font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;flex:0 0 auto}
 .tile .ct{font-weight:800;color:var(--pool);margin:.05em 0}
 .tile .sp{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600;min-height:1em}
 .tile .bar{position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--line)}
@@ -124,7 +124,7 @@ body.minus #minus{background:var(--bad);color:#fff}
 #bar button{flex:1 1 0;min-width:0;padding:0 2px;font-size:14px}
 #bar{gap:4px}
 #mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
-#msg{flex:0 0 auto;min-height:0;padding:0 12px;font-weight:700;text-align:center}
+#msg{position:fixed;left:6px;right:6px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:60;pointer-events:none;min-height:0;padding:0 12px;font-weight:700;text-align:center;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}   /* missatge flotant: no mou ni amaga les caselles */
 #msg.on{padding:8px 12px;background:var(--or);color:#0b1c2a}
 #menu{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:9}
 #menu .sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;max-height:90vh;overflow:auto}
@@ -140,15 +140,15 @@ body.tv #bar,body.tv #menuBtn,body.tv #newBtn,body.tv #clkBtn,body.tv #bbar,body
 .chip.pick{outline:3px solid var(--or)}
 .tools{display:flex;gap:8px}.tools button{flex:1;min-height:44px}
 body.tv .tile{pointer-events:none}
-#bbar{align-items:flex-start;flex-wrap:wrap}
-#bbar .bn{flex:1 1 150px}
+#bbar{align-items:center;flex-wrap:nowrap}
+#bbar .bn{flex:1 1 0}
 #bbar button{flex:0 0 auto}
-#bbar .bn b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
-#bbar .bn span{white-space:normal}
-#bbar .bn .bh{font-size:12px;color:#0b5fa5;font-weight:600;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-#bbar .bn.open .bh{-webkit-line-clamp:unset;display:block}
-#bbar .bn .bd{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#bbar .bn.open .bd{-webkit-line-clamp:unset;display:block}
+#bbar .bn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#bbar .bn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bbar .bn .bh{display:none;font-size:12px;color:#0b5fa5;font-weight:600}
+#bbar .bn.open .bh{display:block;white-space:normal}
+#bbar .bn .bd{display:none;font-size:12px;color:var(--mut)}
+#bbar .bn.open .bd{display:block;white-space:normal}
 #bbar button.stp{background:#d33a2c;color:#fff}
 #pbar{flex-direction:column;align-items:stretch;gap:5px;padding:6px 8px}
 #pbar .pr1{display:flex;gap:6px;align-items:flex-start}
@@ -266,7 +266,7 @@ body.nrep .tile .bar{display:none}
 <script>
 const MODE = new URLSearchParams(location.search).get('v') || '';
 const DEBOUNCE = 1500;
-const APP_VER = 'v8';
+const APP_VER = 'v8c';
 const $ = id => document.getElementById(id);
 const LS = {
   g(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -379,7 +379,8 @@ function buildPicker(host, selected) {
 
 /* ---------- metres: per defecte els del nedador que més fa ---------- */
 let kmSel = 'max';   // 'max' | 'all' | clau d'un nedador
-const metersOf = (k, m) => { const a = m.reps[k] || []; if (!a.length) return 0; const dd = derived(k, m); let t = 0; a.forEach((x, i) => { if (dd[i].par === 0) { const b = blockById(x[2]); t += b ? b.m : sess.metres; } }); return t; };   // només compten les arribades, no cada toc de parcial
+const grpMeters = f => sess.blocs.reduce((p, b) => p + (bmode(b) === 'grup' && b.fi != null && (!f || f(b)) ? (b.n || 1) * b.m : 0), 0);   // un bloc de grup acabat compta n×m per a cada nedador
+const metersOf = (k, m) => { const a = m.reps[k] || []; let t = grpMeters(); if (!a.length) return t; const dd = derived(k, m); a.forEach((x, i) => { if (dd[i].par === 0) { const b = blockById(x[2]); t += b ? b.m : sess.metres; } }); return t; };   // només compten les arribades, no cada toc de parcial
 function kmInfo(m, ks) {
   const arr = ks.map(k => metersOf(k, m));
   if (kmSel === 'all') return { v: arr.reduce((p, c) => p + c, 0), lab: 'tots sumats', short: 'tots' };
@@ -584,6 +585,13 @@ function derive(blocs, key, arr) {
     const i = Math.floor(j / q), part = j % q, last = part === q - 1, pr = last ? 0 : part + 1;
     if (a.t == null) return { cy: null, tr: null, de: null, dp: null, est: false, rep: i + 1, par: pr, q: q };
     const pin = lastIn[g] == null ? null : lastIn[g];
+    if (b && b.mode === 'grup') {   // bloc de grup: cada toc és un parcial d'aquest nedador (no compta com a arribada ni com a metres)
+      const gs = b.ini != null ? b.ini + ((b.off && b.off[key]) || 0) : null;
+      const base = lastTap[g] != null ? lastTap[g] : gs;
+      const sp = base != null && a.t - base > 0 ? a.t - base : (prev != null ? a.t - prev : a.t);
+      lastTap[g] = a.t; prev = a.t;
+      return { cy: sp, tr: null, de: null, dp: gs, est: gs != null, rep: 1, par: j + 1, q: 0 };
+    }
     if (part === 0) {
       let dp0 = null, est0 = false;
       if (a.dp != null) dp0 = a.dp;
@@ -669,7 +677,7 @@ function renderGrid() {
       const x = document.createElement('span'); x.className = 'nm'; x.textContent = nm(k);
       const b = document.createElement('span'); b.className = 'ct'; b.textContent = n;
       const c = document.createElement('span'); c.className = 'sp';
-      if (a.length) { const q = dd[dd.length - 1]; const v = q.tr != null ? q.tr : q.cy; c.textContent = (q.par > 0 ? 'P' + q.par + '/' + q.q + ' ' : '') + (v != null ? fmtSp(v, 1) : ''); }
+      if (a.length) { const q = dd[dd.length - 1]; const v = q.tr != null ? q.tr : q.cy; c.textContent = (q.par > 0 ? 'P' + q.par + (q.q > 1 ? '/' + q.q : '') + ' ' : '') + (v != null ? fmtSp(v, 1) : ''); }
       const lv = document.createElement('span'); lv.className = 'lv none'; lv.dataset.k = k;
       const ic = document.createElement('i'); ic.className = 'ic'; ic.innerHTML = SWIM; const tx = document.createElement('b'); tx.className = 'tx'; lv.append(ic, tx);
       const d = document.createElement('i'); d.className = 'bar'; const e = document.createElement('b'); e.style.width = Math.max(0, Math.min(100, n / (sess.tipus !== 'repte' && cb && cb.n > 0 ? cb.n : sess.objectiu) * 100)) + '%'; d.appendChild(e);
@@ -729,7 +737,7 @@ function updClock() {
   if (!sess.inici) { el.textContent = '0:00:00,00'; el.className = ''; b.textContent = '▶ INICIAR'; b.className = ''; b.disabled = false; return; }
   if (sess.final) { el.textContent = fmtHMSd(eff(sess.final)); el.className = ''; b.textContent = 'Aturat'; b.className = ''; b.disabled = true; return; }
   { const ne = eff(Date.now()), ab = actBlock();
-    if (ab && ab.ini != null && ab.fi == null) { const d = ne - ab.ini; el.textContent = (d < 0 ? '−' : '') + fmtHMSd(Math.abs(d)); pz.textContent = 'Bloc · sessió ' + fmtHMS(ne); }
+    if (ab && ab.ini != null && ab.fi == null) { const d = ne - ab.ini; el.textContent = (d < 0 ? '−' : '') + fmtHMSd(Math.abs(d)); }
     else el.textContent = fmtHMSd(ne); }
   if (isPaused()) { el.className = ''; b.textContent = '▶ REPRENDRE'; b.className = 'res'; b.disabled = false; pz.textContent = '⏸ PAUSA ' + fmtHMSd(Date.now() - sess.paus[sess.paus.length - 1][0]); }
   else { el.className = 'run'; b.textContent = '⏸ PAUSA'; b.className = 'stop'; b.disabled = false; }
@@ -780,7 +788,9 @@ function liveFor(k, m, ne) {
       let j = 0; while (j < b.n && b.ini + off + schedOff(b, j) <= ne) j++;
       if (j === 0) return { kind: 'wait', txt: fmtSp(b.ini + off - ne, 1) };
       if (ne >= b.ini + off + schedOff(b, b.n)) return { kind: 'stop', txt: '✓' };
-      return { kind: 'run', txt: fmtSp(ne - (b.ini + off + schedOff(b, j - 1)), 1) };
+      const cs = b.ini + off + schedOff(b, j - 1), mt = a.filter(x => x[2] === b.id), lt = mt.length ? mt[mt.length - 1][1] : null;
+      if (lt != null && lt >= cs) return j >= b.n ? { kind: 'stop', txt: '✓' } : { kind: 'wait', txt: fmtSp(b.ini + off + schedOff(b, j) - ne, 1) };   // ja ha tocat en aquest cicle: descansa fins a la propera sortida
+      return { kind: 'run', txt: fmtSp(ne - cs, 1) };
     }
     const mine = a.filter(x => x[2] === b.id), q = qOf(b), ar = Math.floor(mine.length / q);
     if (b.n > 0 && ar >= b.n) return { kind: 'stop', txt: '✓' };
@@ -818,7 +828,7 @@ const MODEHINT = {
   reg: 'Surten sols (avís sonor). Toca cada nedador quan ARRIBA.',
   sort: 'Surten sols (avís sonor). No cal tocar res; toca un nom només si en vols el temps.',
   man: 'Toca cada nedador quan SURT i quan ARRIBA (✓ ☑ Vàries per a diversos alhora).',
-  grup: 'Un sol cronòmetre per al grup: ▶ SORTIDA del primer i ■ ARRIBA de l\'últim.'
+  grup: 'Un sol cronòmetre per al grup: ▶ SORTIDA del primer i ■ ARRIBA de l\'últim. Si vols el parcial d\'algú, toca\'l: es desa sense aturar el grup.'
 };
 function bmode(b) { return (b && b.mode) || 'reg'; }
 function guessMode(it) { if (it.mode && MODEDEF[it.mode]) return it.mode; if (it.n <= 1 && !(it.iv > 0) && !(it.ivs && it.ivs.length) && !(it.rest > 0)) return 'grup'; return it.reg === false ? 'sort' : 'reg'; }
@@ -842,9 +852,10 @@ function tone(f, dur, vol, type, at) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
 }
-const sndTick = () => tone(880, 0.12, 0.55, 'sine');                              // últims segons: pitit curt
-const sndAviso = () => { tone(520, 0.22, 0.5, 'triangle'); tone(520, 0.22, 0.5, 'triangle', 0.3); };   // «preparats»: dos tons greus
-const sndGo = () => { tone(1320, 0.7, 0.6, 'square'); buzz([200]); };                // SORTIDA: to llarg i agut
+const L3 = () => (SND.vol || 2) === 3;   // «Màxim»: to agut i intermitent (es sent millor per sobre del soroll de la piscina)
+const sndTick = () => L3() ? tone(2800, 0.2, 1, 'square') : tone(880, 0.12, 0.55, 'sine');                              // últims segons: pitit curt
+const sndAviso = () => { if (L3()) { tone(2200, 0.25, 1, 'square'); tone(2200, 0.25, 1, 'square', 0.4); return; } tone(520, 0.22, 0.5, 'triangle'); tone(520, 0.22, 0.5, 'triangle', 0.3); };   // «preparats»: dos tons greus
+const sndGo = () => { if (L3()) { for (let i = 0; i < 4; i++) tone(i % 2 ? 2200 : 2900, 0.3, 1, 'square', i * 0.34); buzz([300, 100, 300]); return; } tone(1320, 0.7, 0.6, 'square'); buzz([200]); };                // SORTIDA: to llarg i agut
 const sndFired = {};
 function nextDepartureRem(b, ne) {
   if (!hasIv(b)) { const rem = b.ini - ne; return rem > -1500 ? { j: 0, rem: rem } : null; }   // sense interval: només sona la primera sortida
@@ -928,7 +939,7 @@ function renderBar() {
   }
   row.appendChild(bn);
   if (MODE === 'tv') return;
-  if (b && b.ini == null) mk('▶ SORTIDA' + (SND.cd ? ' ' + SND.cd + ' s' : ''), startBlock, 'go');
+  if (b && b.ini == null) mk('▶ SORTIDA' + (SND.cd ? ' ' + SND.cd + '″' : ''), startBlock, 'go');
   if (b && b.ini != null && b.fi == null && (bmode(b) === 'grup' || (bmode(b) === 'sort' && !hasIv(b)))) mk(bmode(b) === 'grup' ? '■ ARRIBA' : '■ FET', endBlockNow, 'stp');
   else if (b && b.ini != null) mk('■ Final', finishBlock, 'stp');
   if (b) mk('↻', repeatCurrent, 'sec').setAttribute('aria-label', 'Repetir aquest bloc');
@@ -955,7 +966,7 @@ function updBar(ne) {
   const st = $('bst'); if (!st || !sess) return;
   const b = actBlock(); let tx = '';
   if (!b) tx = 'prem ＋ Bloc' + (sess.pla && sess.pla.length ? ' o Començar' : '') + ' per configurar-ne un';
-  else if (b.ini == null) tx = 'sense hora de sortida · prem ▶ SORTIDA quan surtin';
+  else if (b.ini == null) tx = 'prem ▶ SORTIDA quan surtin';
   else if (ne == null) tx = 'cronòmetre aturat';
   else {
     const dt = ne - b.ini;
@@ -1367,7 +1378,7 @@ function openProfile(k) {
   if (!L.length) sh.appendChild(h('p', 'hint', 'Encara no hi ha cap piscina.'));
   L.slice().reverse().forEach(r => {
     const bl = blockById(r.raw[2]); const row = h('div', 'prow');
-    row.appendChild(h('span', null, (bl ? bl.nom.split(' ')[0] : 'lliure') + ' #' + r.d.rep + (r.d.par > 0 ? ' p' + r.d.par + '/' + r.d.q : '')));
+    row.appendChild(h('span', null, (bl ? bl.nom.split(' ')[0] : 'lliure') + ' #' + r.d.rep + (r.d.par > 0 ? ' p' + r.d.par + (r.d.q > 1 ? '/' + r.d.q : '') : '')));
     row.appendChild(h('b', null, r.par != null ? (r.d.est ? '≈' : '') + fmtSp(r.par, 1) : '—'));
     row.appendChild(h('span', null, r.d.de != null ? fmtSp(r.d.de, 1) : ''));
     row.appendChild(h('span', null, r.d.cy != null ? fmtSp(r.d.cy, 1) : ''));
@@ -1390,7 +1401,7 @@ function arrive(k, now) {
   if (b) { f.b = b.id; f.bn = b.nom; }
   if (sess.inici) f.t = eff(now);
   else if (!warnedNoClock) { warnedNoClock = true; msg('Compta però sense temps: primer prem INICIAR.', 4000); }
-  if (b && b.ini == null && !warnedBlk[b.id]) { warnedBlk[b.id] = 1; msg('Aquest bloc encara no té hora de sortida: prem ▶ SORTIDA (o posa-la després amb ✎).', 5000); }
+  if (b && b.ini == null && !warnedBlk[b.id]) { warnedBlk[b.id] = 1; msg('Bloc sense hora de sortida: prem ▶ SORTIDA.', 3000); }
   push(k, 1, f);
   return n0 + 1;
 }
@@ -1437,18 +1448,28 @@ function suspectTap(k) {
   let pv = null; for (let i = n - 1; i >= 0; i--) if (dd[i].par === 0 && a[i][2] === a[n][2] && dd[i].tr != null) { pv = dd[i].tr; break; }
   if (pv != null && dd[n].tr < pv * 0.4) msg('⚠ ' + nm(k) + ': toc molt ràpid (' + fmtSp(dd[n].tr, 1) + ' després de ' + fmtSp(pv, 1) + '). És un parcial? Prem ↶ Desfer o activa «Parcials» al bloc (✎).', 6000);
 }
+/** Toc dins d'un bloc de grup: parcial d'aquest nedador (el crono del grup no s'atura) */
+function gTap(k, b, now) {
+  if (!sess.inici || b.ini == null) { msg('Primer prem ▶ SORTIDA del bloc.', 2500); return; }
+  if (lastTap[k] && now - lastTap[k] < DEBOUNCE) return;
+  lastTap[k] = now; arrive(k, now); buzz(25);
+  const dd = derived(k), q = dd[dd.length - 1];
+  msg('Parcial ' + q.par + ' de ' + nm(k) + ': ' + (q.cy != null ? fmtSp(q.cy, 1) : '—') + '  (el grup segueix)', 3000);
+  const el = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]'); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 250); }
+}
 function tapTile(k, nowArg, force) {
   if (!sess || MODE === 'tv') return;
   const t = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]');
   const now = nowArg || PN();
   if (selMode && !force && !minus) { if (selSet.has(k)) selSet.delete(k); else selSet.add(k); buzz(15); updSel(); updLive(); return; }
   const m = model();
-  { const gb = actBlock(); if (gb && bmode(gb) === 'grup' && !minus) { msg('Bloc de grup: prem ■ ARRIBA quan arribi l\'últim.', 2500); return; } }
+  { const gb = actBlock(); if (gb && bmode(gb) === 'grup' && !minus) { gTap(k, gb, now); return; } }
   if (minus) {
     if (!(m.reps[k] || []).length) { msg(nm(k) + ' ja està a 0.'); return; }
     push(k, -1); buzz(30); msg('−1 a ' + nm(k)); return;
   }
-  if (isDet(k) && !m.out[k]) {
+  const gb3 = actBlock(), q3 = qOf(gb3), mid = gb3 && q3 > 1 && (m.reps[k] || []).filter(x => x[2] === gb3.id).length % q3 !== 0;   // a mig d'una repetició amb parcials: el toc és un parcial, no una sortida
+  if (isDet(k) && !m.out[k] && !mid) {
     if (!force && lastTap[k] && now - lastTap[k] < 800) return;
     lastTap[k] = now; depart(k, now); buzz(20); return;
   }
@@ -1758,6 +1779,7 @@ function renderRes() {
     const L = repsOf(k, m).filter(x => x.d.par === 0 && (resBlk === '*' || (resBlk === '#ctrl' ? (blockById(x.raw[2]) || {}).ctrl : x.raw[2] === resBlk)));
     const trs = L.map(x => x.d.tr).filter(x => x != null), des = L.map(x => x.d.de).filter(x => x != null), cys = L.map(x => x.d.cy).filter(x => x != null), pars = L.map(x => x.par).filter(x => x != null);
     let mm = 0; L.forEach(x => { const b = blockById(x.raw[2]); mm += (b ? b.m : sess.metres); });
+    mm += grpMeters(b => resBlk === '*' || (resBlk === '#ctrl' ? b.ctrl : b.id === resBlk));
     return { k, mm, n: L.length, tr: avg(trs), de: avg(des), cy: avg(cys), best: pars.length ? Math.min(...pars) : null, est: L.some(x => x.d.est) };
   }).filter(r => resBlk === '*' || r.n > 0).sort((a, b) => b.n - a.n);
   const body = $('resBody'); body.replaceChildren();
