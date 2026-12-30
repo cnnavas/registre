@@ -266,7 +266,7 @@ body.nrep .tile .bar{display:none}
 <script>
 const MODE = new URLSearchParams(location.search).get('v') || '';
 const DEBOUNCE = 1500;
-const APP_VER = 'v8c';
+const APP_VER = 'v8e';
 const $ = id => document.getElementById(id);
 const LS = {
   g(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -299,9 +299,9 @@ function fmtHMSd(ms) { const t = Math.max(0, Math.floor(ms / 10)); const d = t %
 function fmtHMS(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + pad2(m) + ':' + pad2(s % 60); }
 function fmtSp(ms, dec) {
   if (ms == null || isNaN(ms)) return '';
-  const t = Math.max(0, ms) / 1000; const m = Math.floor(t / 60); const s = t - m * 60;
-  const ss = dec ? s.toFixed(dec).replace('.', ',') : String(Math.floor(s));
-  return m + ':' + (s < 10 ? '0' : '') + ss;
+  const f = dec ? Math.pow(10, dec) : 1, x = Math.max(0, ms) / 1000 * f, u = dec ? Math.round(x) : Math.floor(x);   // arrodonit abans de partir (evita «0:010,0»)
+  const tot = Math.floor(u / f), fr = u % f, m = Math.floor(tot / 60), sg = tot % 60;
+  return m + ':' + (sg < 10 ? '0' : '') + sg + (dec ? ',' + String(fr).padStart(dec, '0') : '');
 }
 
 /* ---------- vistes ---------- */
@@ -543,7 +543,7 @@ function normSess(x) {
   if (!Array.isArray(x.lay.det)) x.lay.det = [];
   if (!Array.isArray(x.blocs)) x.blocs = [];
   if (!Array.isArray(x.pla)) x.pla = [];
-  x.blocs.forEach(b => { if (!b.off || typeof b.off !== 'object') b.off = {}; if (b.ini === undefined) b.ini = null; b.iv = Number(b.iv) || 0; b.rest = Number(b.rest) || 0; if (!Array.isArray(b.ivs) || !b.ivs.length) b.ivs = null; if (!MODEDEF[b.mode]) b.mode = 'reg'; if (b.fi === undefined) b.fi = null; b.n = Number(b.n) || 0; b.m = Number(b.m) || x.metres || 100; });
+  x.blocs.forEach(b => { if (!b.off || typeof b.off !== 'object') b.off = {}; if (b.ini === undefined) b.ini = null; b.iv = Number(b.iv) || 0; b.rest = Number(b.rest) || 0; if (!Array.isArray(b.ivs) || !b.ivs.length) b.ivs = null; if (!MODEDEF[b.mode]) b.mode = 'reg'; if (!Array.isArray(b.starts)) b.starts = []; b.gap = Number(b.gap) || 0; if (b.fi === undefined) b.fi = null; b.n = Number(b.n) || 0; b.m = Number(b.m) || x.metres || 100; });
   return x;
 }
 /* tiempo efectivo: sin las pausas */
@@ -595,6 +595,10 @@ function derive(blocs, key, arr) {
     if (part === 0) {
       let dp0 = null, est0 = false;
       if (a.dp != null) dp0 = a.dp;
+      else if (b && b.mode === 'ini' && b.ini != null) {   // inici comú: surt a l'inici de la repetició + retard del nedador (no abans d'haver arribat)
+        const st0 = b.starts && b.starts[i], off = (b.off && b.off[key]) || 0;
+        if (st0 != null) { dp0 = pin != null ? Math.max(st0 + off, pin) : st0 + off; est0 = true; }
+      }
       else if (b && b.ini != null) {
         const off = (b.off && b.off[key]) || 0;
         if (restMode(b)) dp0 = pin != null ? pin + b.rest : b.ini + off;
@@ -677,7 +681,7 @@ function renderGrid() {
       const x = document.createElement('span'); x.className = 'nm'; x.textContent = nm(k);
       const b = document.createElement('span'); b.className = 'ct'; b.textContent = n;
       const c = document.createElement('span'); c.className = 'sp';
-      if (a.length) { const q = dd[dd.length - 1]; const v = q.tr != null ? q.tr : q.cy; c.textContent = (q.par > 0 ? 'P' + q.par + (q.q > 1 ? '/' + q.q : '') + ' ' : '') + (v != null ? fmtSp(v, 1) : ''); }
+      if (a.length) { const q = dd[dd.length - 1]; const v = q.tr != null ? q.tr : q.cy; c.textContent = (q.par > 0 ? 'P' + q.par + (q.q > 1 ? '/' + q.q : '') + ' ' : '') + (v != null ? fmtSp(v, 2) : ''); }
       const lv = document.createElement('span'); lv.className = 'lv none'; lv.dataset.k = k;
       const ic = document.createElement('i'); ic.className = 'ic'; ic.innerHTML = SWIM; const tx = document.createElement('b'); tx.className = 'tx'; lv.append(ic, tx);
       const d = document.createElement('i'); d.className = 'bar'; const e = document.createElement('b'); e.style.width = Math.max(0, Math.min(100, n / (sess.tipus !== 'repte' && cb && cb.n > 0 ? cb.n : sess.objectiu) * 100)) + '%'; d.appendChild(e);
@@ -737,7 +741,7 @@ function updClock() {
   if (!sess.inici) { el.textContent = '0:00:00,00'; el.className = ''; b.textContent = '▶ INICIAR'; b.className = ''; b.disabled = false; return; }
   if (sess.final) { el.textContent = fmtHMSd(eff(sess.final)); el.className = ''; b.textContent = 'Aturat'; b.className = ''; b.disabled = true; return; }
   { const ne = eff(Date.now()), ab = actBlock();
-    if (ab && ab.ini != null && ab.fi == null) { const d = ne - ab.ini; el.textContent = (d < 0 ? '−' : '') + fmtHMSd(Math.abs(d)); }
+    if (ab && ab.ini != null && ab.fi == null) { const d = ne - (ab.mode === 'ini' && ab.starts.length ? ab.starts[ab.starts.length - 1] : ab.ini); el.textContent = (d < 0 ? '−' : '') + fmtHMSd(Math.abs(d)); }
     else el.textContent = fmtHMSd(ne); }
   if (isPaused()) { el.className = ''; b.textContent = '▶ REPRENDRE'; b.className = 'res'; b.disabled = false; pz.textContent = '⏸ PAUSA ' + fmtHMSd(Date.now() - sess.paus[sess.paus.length - 1][0]); }
   else { el.className = 'run'; b.textContent = '⏸ PAUSA'; b.className = 'stop'; b.disabled = false; }
@@ -768,29 +772,38 @@ function liveFor(k, m, ne) {
   const a = m.reps[k] || [], o = m.out[k];
   const b = actBlock(), md = bmode(b);
   if (b && md === 'man') {
-    if (o && o[1] != null) return { kind: 'run', txt: fmtSp(ne - o[1], 1) };
+    if (o && o[1] != null) return { kind: 'run', txt: fmtSp(ne - o[1], 2) };
     const mine = a.filter(x => x[2] === b.id);
     if (b.n > 0 && mine.length >= b.n) return { kind: 'stop', txt: '✓' };
-    if (mine.length) return { kind: 'wait', txt: fmtSp(ne - mine[mine.length - 1][1], 1), need: true };
+    if (mine.length) return { kind: 'wait', txt: fmtSp(ne - mine[mine.length - 1][1], 2), need: true };
     return { kind: 'stop', txt: 'surt?', need: true };
   }
-  if (o && o[1] != null) return { kind: 'run', txt: fmtSp(ne - o[1], 1) };
+  if (o && o[1] != null) return { kind: 'run', txt: fmtSp(ne - o[1], 2) };
   if (b) {
     if (b.ini == null) return { kind: 'stop', txt: '' };
     const off = b.off[k] || 0;
     if (md === 'grup') {
       if (b.fi != null) return { kind: 'stop', txt: '✓' };
-      const d = ne - (b.ini + off); return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 1) } : { kind: 'run', txt: fmtSp(d, 1) };
+      const d = ne - (b.ini + off); return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 2) } : { kind: 'run', txt: fmtSp(d, 2) };
+    }
+    if (md === 'ini') {
+      if (b.fi != null) return { kind: 'stop', txt: '✓' };
+      const mine = a.filter(x => x[2] === b.id), q = qOf(b), ar = Math.floor(mine.length / q);
+      if (b.n > 0 && ar >= b.n) return { kind: 'stop', txt: '✓' };
+      const lastT = ar > 0 ? mine[ar * q - 1][1] : null, st0 = b.starts[ar];
+      if (st0 == null) return { kind: 'wait', txt: lastT != null ? fmtSp(ne - lastT, 2) : '' };   // descansa fins que prems el proper ▶ INICI
+      const dep = lastT != null ? Math.max(st0 + off, lastT) : st0 + off, d = ne - dep;
+      return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 2) } : { kind: 'run', txt: fmtSp(d, 2) };
     }
     if (md === 'sort') {
       if (b.fi != null) return { kind: 'stop', txt: '✓' };
-      if (!hasIv(b)) { const d = ne - (b.ini + off); return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 1) } : { kind: 'run', txt: fmtSp(d, 1) }; }
+      if (!hasIv(b)) { const d = ne - (b.ini + off); return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 2) } : { kind: 'run', txt: fmtSp(d, 2) }; }
       let j = 0; while (j < b.n && b.ini + off + schedOff(b, j) <= ne) j++;
-      if (j === 0) return { kind: 'wait', txt: fmtSp(b.ini + off - ne, 1) };
+      if (j === 0) return { kind: 'wait', txt: fmtSp(b.ini + off - ne, 2) };
       if (ne >= b.ini + off + schedOff(b, b.n)) return { kind: 'stop', txt: '✓' };
       const cs = b.ini + off + schedOff(b, j - 1), mt = a.filter(x => x[2] === b.id), lt = mt.length ? mt[mt.length - 1][1] : null;
-      if (lt != null && lt >= cs) return j >= b.n ? { kind: 'stop', txt: '✓' } : { kind: 'wait', txt: fmtSp(b.ini + off + schedOff(b, j) - ne, 1) };   // ja ha tocat en aquest cicle: descansa fins a la propera sortida
-      return { kind: 'run', txt: fmtSp(ne - cs, 1) };
+      if (lt != null && lt >= cs) return j >= b.n ? { kind: 'stop', txt: '✓' } : { kind: 'wait', txt: fmtSp(b.ini + off + schedOff(b, j) - ne, 2) };   // ja ha tocat en aquest cicle: descansa fins a la propera sortida
+      return { kind: 'run', txt: fmtSp(ne - cs, 2) };
     }
     const mine = a.filter(x => x[2] === b.id), q = qOf(b), ar = Math.floor(mine.length / q);
     if (b.n > 0 && ar >= b.n) return { kind: 'stop', txt: '✓' };
@@ -799,10 +812,10 @@ function liveFor(k, m, ne) {
     if (restMode(b)) dep = lastT != null ? lastT + b.rest : b.ini + off;
     else { const sched = b.ini + off + schedOff(b, ar); dep = lastT != null ? Math.max(sched, lastT) : sched; }
     const d = ne - dep;
-    return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 1) } : { kind: 'run', txt: fmtSp(d, 1) };
+    return d < 0 ? { kind: 'wait', txt: fmtSp(-d, 2) } : { kind: 'run', txt: fmtSp(d, 2) };
   }
   const last = a.length ? a[a.length - 1][1] : null;
-  return { kind: 'run', txt: fmtSp(ne - (last != null ? last : 0), 1) };
+  return { kind: 'run', txt: fmtSp(ne - (last != null ? last : 0), 2) };
 }
 function nowEff() { return (sess && sess.inici && !sess.final) ? eff(Date.now()) : null; }
 function updLive() {
@@ -817,21 +830,22 @@ function updLive() {
   });
   updBar(ne);
 }
-setInterval(updLive, 100);
+setInterval(updLive, 50);
 
 /* hora real de la pulsació: s'agafa quan el dit TOCA la pantalla (no quan s'aixeca) */
 let _pr = 0, _prw = 0;
 document.addEventListener('pointerdown', ev => { const lag = Math.max(0, Math.min(500, performance.now() - ev.timeStamp)); _pr = Date.now() - lag; _prw = Date.now(); }, true);
 const PN = () => (Date.now() - _prw < 1500 ? _pr : Date.now());
-const MODEDEF = { reg: 'Complet', sort: 'Només sortides', man: 'Manual', grup: 'Grup' };
+const MODEDEF = { reg: 'Complet', ini: 'Inici comú', sort: 'Només sortides', man: 'Manual', grup: 'Grup' };
 const MODEHINT = {
   reg: 'Surten sols (avís sonor). Toca cada nedador quan ARRIBA.',
   sort: 'Surten sols (avís sonor). No cal tocar res; toca un nom només si en vols el temps.',
+  ini: 'Tu prems ▶ INICI a cada repetició: el crono arrenca per a tothom. Els nedadors surten cada 5/10 s (en l\'ordre dels carrils) i aquest retard es descompta sol. Toca cada nedador quan ARRIBA.',
   man: 'Toca cada nedador quan SURT i quan ARRIBA (✓ ☑ Vàries per a diversos alhora).',
   grup: 'Un sol cronòmetre per al grup: ▶ SORTIDA del primer i ■ ARRIBA de l\'últim. Si vols el parcial d\'algú, toca\'l: es desa sense aturar el grup.'
 };
 function bmode(b) { return (b && b.mode) || 'reg'; }
-function guessMode(it) { if (it.mode && MODEDEF[it.mode]) return it.mode; if (it.n <= 1 && !(it.iv > 0) && !(it.ivs && it.ivs.length) && !(it.rest > 0)) return 'grup'; return it.reg === false ? 'sort' : 'reg'; }
+function guessMode(it) { if (it.mode && MODEDEF[it.mode]) return it.mode; if (it.m <= 50 && /velo|sprint|explos/i.test((it.nom || '') + ' ' + (it.desc || '')) && it.n > 1 && it.reg !== false) return 'ini'; if (it.n <= 1 && !(it.iv > 0) && !(it.ivs && it.ivs.length) && !(it.rest > 0)) return 'grup'; return it.reg === false ? 'sort' : 'reg'; }
 
 /* ---------- so d'avisos de sortida ---------- */
 let SND = Object.assign({ on: true, avisos: [15, 10], tick: 5, cd: 0 }, LS.g('cnn_snd', {}));
@@ -840,6 +854,7 @@ let AC = null;
 function audio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
   if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  if (AC && !AC.ka) { try { const o = AC.createOscillator(), g = AC.createGain(); g.gain.value = 0.00002; o.frequency.value = 40; o.connect(g); g.connect(AC.destination); o.start(); AC.ka = 1; } catch (e) {} }   // so gairebé inaudible continu: evita que el navegador adormi l'àudio entre sortides
   return AC;
 }
 addEventListener('pointerdown', audio, { passive: true });
@@ -853,11 +868,18 @@ function tone(f, dur, vol, type, at) {
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
 }
 const L3 = () => (SND.vol || 2) === 3;   // «Màxim»: to agut i intermitent (es sent millor per sobre del soroll de la piscina)
-const sndTick = () => L3() ? tone(2800, 0.2, 1, 'square') : tone(880, 0.12, 0.55, 'sine');                              // últims segons: pitit curt
-const sndAviso = () => { if (L3()) { tone(2200, 0.25, 1, 'square'); tone(2200, 0.25, 1, 'square', 0.4); return; } tone(520, 0.22, 0.5, 'triangle'); tone(520, 0.22, 0.5, 'triangle', 0.3); };   // «preparats»: dos tons greus
+const sndTick = () => { buzz(45); L3() ? tone(2800, 0.2, 1, 'square') : tone(880, 0.12, 0.55, 'sine'); };                              // últims segons: pitit curt
+const sndAviso = () => { buzz([90, 70, 90]); if (L3()) { tone(2200, 0.25, 1, 'square'); tone(2200, 0.25, 1, 'square', 0.4); return; } tone(520, 0.22, 0.5, 'triangle'); tone(520, 0.22, 0.5, 'triangle', 0.3); };   // «preparats»: dos tons greus
 const sndGo = () => { if (L3()) { for (let i = 0; i < 4; i++) tone(i % 2 ? 2200 : 2900, 0.3, 1, 'square', i * 0.34); buzz([300, 100, 300]); return; } tone(1320, 0.7, 0.6, 'square'); buzz([200]); };                // SORTIDA: to llarg i agut
 const sndFired = {};
 function nextDepartureRem(b, ne) {
+  if (b.mode === 'ini') {   // inici comú: sona abans del 1r inici i, si hi ha interval, abans de l'inici suggerit de cada repetició (tu decideixes quan prems ▶ INICI)
+    const n = (b.starts || []).length, r0 = b.ini - ne;
+    if (n <= 1 && r0 > -1500) return { j: 0, rem: r0 };
+    if (!hasIv(b) || n < 1 || (b.n > 0 && n >= b.n)) return null;
+    const rem = b.starts[n - 1] + (schedOff(b, n) - schedOff(b, n - 1)) - ne;
+    return rem > -1500 ? { j: n, rem: rem, sug: true } : null;
+  }
   if (!hasIv(b)) { const rem = b.ini - ne; return rem > -1500 ? { j: 0, rem: rem } : null; }   // sense interval: només sona la primera sortida
   for (let j = 0; j < Math.max(1, b.n); j++) { const rem = b.ini + schedOff(b, j) - ne; if (rem > -1500) return { j: j, rem: rem }; }
   return null;
@@ -869,7 +891,7 @@ function soundTick(ne) {
   const d = nextDepartureRem(b, ne); if (!d) return;
   const fire = (key, fn) => { const k = sess.id + ':' + b.id + ':' + d.j + ':' + key; if (!sndFired[k]) { sndFired[k] = 1; fn(); } };
   const r = d.rem;
-  if (r <= 0) { fire('go', sndGo); return; }
+  if (r <= 0) { if (!d.sug) fire('go', sndGo); return; }
   for (let s = 1; s <= (SND.tick || 0); s++) if (r <= s * 1000 && r > s * 1000 - 1100) fire('t' + s, sndTick);
   (SND.avisos || []).forEach(s => { if (s > (SND.tick || 0) && r <= s * 1000 && r > s * 1000 - 1100) fire('a' + s, sndAviso); });
 }
@@ -939,7 +961,8 @@ function renderBar() {
   }
   row.appendChild(bn);
   if (MODE === 'tv') return;
-  if (b && b.ini == null) mk('▶ SORTIDA' + (SND.cd ? ' ' + SND.cd + '″' : ''), startBlock, 'go');
+  if (b && b.ini == null) mk((b.mode === 'ini' ? '▶ INICI' : '▶ SORTIDA') + (SND.cd ? ' ' + SND.cd + '″' : ''), startBlock, 'go');
+  if (b && b.mode === 'ini' && b.ini != null && b.fi == null && !(b.n > 0 && b.starts.length >= b.n)) { const sb = mk('▶ INICI ' + (b.starts.length + 1) + (b.n > 0 ? '/' + b.n : ''), startRep, 'go'); sb.id = 'btnRep'; }
   if (b && b.ini != null && b.fi == null && (bmode(b) === 'grup' || (bmode(b) === 'sort' && !hasIv(b)))) mk(bmode(b) === 'grup' ? '■ ARRIBA' : '■ FET', endBlockNow, 'stp');
   else if (b && b.ini != null) mk('■ Final', finishBlock, 'stp');
   if (b) mk('↻', repeatCurrent, 'sec').setAttribute('aria-label', 'Repetir aquest bloc');
@@ -966,18 +989,22 @@ function updBar(ne) {
   const st = $('bst'); if (!st || !sess) return;
   const b = actBlock(); let tx = '';
   if (!b) tx = 'prem ＋ Bloc' + (sess.pla && sess.pla.length ? ' o Començar' : '') + ' per configurar-ne un';
-  else if (b.ini == null) tx = 'prem ▶ SORTIDA quan surtin';
+  else if (b.ini == null) tx = b.mode === 'ini' ? 'prem ▶ INICI: el crono arrenca per a tothom' : 'prem ▶ SORTIDA quan surtin';
   else if (ne == null) tx = 'cronòmetre aturat';
   else {
     const dt = ne - b.ini;
-    if (dt < 0) tx = 'surt en ' + fmtSp(-dt, 1);
-    else if (bmode(b) === 'grup') tx = b.fi != null ? '✓ temps del bloc ' + fmtSp(b.fi - b.ini, 1) : 'en marxa · ' + fmtSp(dt, 1);
-    else if (restMode(b)) tx = 'descans ' + fmtSp(b.rest) + ' · bloc ' + fmtSp(dt, 1);
+    if (dt < 0) tx = 'surt en ' + fmtSp(-dt, 2);
+    else if (bmode(b) === 'ini') {
+      const n = b.starts.length, d0 = ne - b.starts[n - 1], nxt = hasIv(b) && n < b.n ? ' · propera a ' + fmtSp(schedOff(b, n) - schedOff(b, n - 1)) : '';
+      tx = (b.n > 0 && n >= b.n ? 'últim inici fet · ' : 'Inici ' + n + (b.n > 0 ? '/' + b.n : '') + ' · ') + fmtSp(d0, 2) + nxt;
+    }
+    else if (bmode(b) === 'grup') tx = b.fi != null ? '✓ temps del bloc ' + fmtSp(b.fi - b.ini, 2) : 'en marxa · ' + fmtSp(dt, 2);
+    else if (restMode(b)) tx = 'descans ' + fmtSp(b.rest) + ' · bloc ' + fmtSp(dt, 2);
     else if (hasIv(b)) {
       let r = 0; while (r < b.n && schedOff(b, r + 1) <= dt) r++;
       const dr = dt - schedOff(b, r);
-      tx = (r >= b.n - 1 && dr >= (b.ivs && b.ivs.length ? b.ivs[(b.n - 1) % b.ivs.length] : b.iv) && b.n > 0) ? 'últim cicle fet · ' + fmtSp(dr, 1) : 'Sortida ' + (r + 1) + '/' + b.n + ' · ' + fmtSp(dr, 1) + ' de ' + fmtSp(b.ivs && b.ivs.length ? b.ivs[r % b.ivs.length] : b.iv);
-    } else tx = 'temps de bloc ' + fmtSp(dt, 1);
+      tx = (r >= b.n - 1 && dr >= (b.ivs && b.ivs.length ? b.ivs[(b.n - 1) % b.ivs.length] : b.iv) && b.n > 0) ? 'últim cicle fet · ' + fmtSp(dr, 2) : 'Sortida ' + (r + 1) + '/' + b.n + ' · ' + fmtSp(dr, 2) + ' de ' + fmtSp(b.ivs && b.ivs.length ? b.ivs[r % b.ivs.length] : b.iv);
+    } else tx = 'temps de bloc ' + fmtSp(dt, 2);
     if (blockDone() && bmode(b) !== 'grup') tx = '✓ bloc fet · ' + tx;
   }
   if (st.textContent !== tx) st.textContent = tx;
@@ -986,7 +1013,7 @@ function updBar(ne) {
 function endBlockNow() {
   const b = actBlock(); if (!b || b.ini == null || !sess.inici) return;
   b.fi = eff(PN()); pushBlocks(); buzz([60, 40, 60]); renderGrid();
-  msg(bmode(b) === 'grup' ? 'Temps del bloc: ' + fmtSp(b.fi - b.ini, 1) : 'Bloc fet.', 4000);
+  msg(bmode(b) === 'grup' ? 'Temps del bloc: ' + fmtSp(b.fi - b.ini, 2) : 'Bloc fet.', 4000);
 }
 /** Parcials d'un bloc: cada quants metres es toca el nedador (0 = no). Els tocs intermedis no compten com a arribada ni com a metres. */
 function parcOpts(b) { return [0, 25, 50, 100, 200, 400].filter(v => v === 0 || (v < b.m && b.m % v === 0)); }
@@ -1003,7 +1030,7 @@ function finishBlock() {
   Object.keys(m.reps).forEach(k => { const dd = derived(k, m); const c = m.reps[k].filter((x, i) => x[2] === b.id && dd[i].par === 0).length; if (c) { nsw++; mx = Math.max(mx, c); } });
   if (b.fi == null) b.fi = eff(PN());
   closeBlockLink(b); pushBlocks(); pushPlan(); buzz([60, 40, 60]); renderGrid();
-  msg('Bloc tancat: ' + b.nom + ' · ' + fmtSp(b.fi - (b.ini || b.fi), 1) + ' · ' + nsw + ' nedadors, fins a ' + mx + ' rep.' + (nsw ? '' : ' (sense tocs)'), 5000);
+  msg('Bloc tancat: ' + b.nom + ' · ' + fmtSp(b.fi - (b.ini || b.fi), 2) + ' · ' + nsw + ' nedadors, fins a ' + mx + ' rep.' + (nsw ? '' : ' (sense tocs)'), 5000);
 }
 /** ↻ Repetir el bloc actual: n\'obre un de nou igual (nova volta) i hi deixa la sortida a punt */
 function repeatCurrent() {
@@ -1012,7 +1039,7 @@ function repeatCurrent() {
   if (it) { repeatPlan(it.pid); const nx = sess.pla[sess.pla.findIndex(x => x.pid === it.pid) + 1]; if (nx) startPlan(nx.pid); return; }
   closeBlockLink(b);
   const v = (b.volta || 1) + 1;
-  const nb = Object.assign({}, b, { id: newBlockId(), nom: b.nom.replace(/ · volta \d+$/, '') + ' · volta ' + v, volta: v, ini: null, fi: null, closed: false, off: Object.assign({}, b.off) });
+  const nb = Object.assign({}, b, { id: newBlockId(), nom: b.nom.replace(/ · volta \d+$/, '') + ' · volta ' + v, volta: v, ini: null, fi: null, closed: false, starts: [], off: Object.assign({}, b.off) });
   sess.blocs.push(nb); pushBlocks(); pushPlan(); renderGrid(); msg('Nova volta preparada: ' + nb.nom + '. Prem ▶ SORTIDA.', 3500);
 }
 /** Ordre dels carrils: abans de cada bloc, els nedadors es posen en l'ordre en què van tocar al bloc anterior (només canvia els que van tocar) */
@@ -1032,6 +1059,29 @@ function reorderLanes(b) {
   });
   if (changed) { saveLayout(); msg('Carrils reordenats segons qui va tocar primer al bloc anterior.', 4000); }
 }
+/** Retards de sortida automàtics: dins de cada carril, el 1r surt a l'inici, el 2n al cap de «gap» s, el 3r a 2·gap… (l'ordre és el de la pantalla) */
+const WAVE = b => b && ['ini', 'reg', 'sort'].indexOf(bmode(b)) >= 0;
+function applyGap(b) {
+  b.off = {}; b.offMan = false;
+  if (!(b.gap > 0)) return;
+  lanesFor(model()).forEach(L => L.ks.forEach((k, i) => { if (i > 0) b.off[k] = i * b.gap * 1000; }));
+}
+/** ▶ INICI d'una repetició (mode «Inici comú»): arrenca el crono per a tothom; el retard de cada nedador es descompta de la seva arribada */
+function startRep() {
+  const b = actBlock(); if (!b || MODE === 'tv' || b.mode !== 'ini') return;
+  if (b.ini == null) { startBlock(); return; }
+  if (sess.final) { msg('El cronòmetre està aturat.'); return; }
+  if (isPaused()) { msg('El cronòmetre està en pausa: prem REPRENDRE.'); return; }
+  const now = eff(PN()), n = b.starts.length;
+  if (b.n > 0 && n >= b.n) { msg('Ja has fet les ' + b.n + ' sortides del bloc. Prem ■ Final.', 3000); return; }
+  if (n && now - b.starts[n - 1] < 1500) return;   // rebot del dit
+  audio(); b.starts.push(now); pushBlocks(); sndGo(); renderGrid(); updClock();
+  msg('Inici ' + (n + 1) + '/' + (b.n || '?') + (b.gap > 0 ? ' · surten cada ' + b.gap + ' s' : ''), 2000);
+}
+function undoRep() {
+  const b = actBlock(); if (!b || b.mode !== 'ini' || b.starts.length <= 1) { msg('No hi ha cap inici de repetició per esborrar.', 2500); return; }
+  b.starts.pop(); pushBlocks(); renderGrid(); msg('Inici esborrat: torna a prémer ▶ INICI.', 3000);
+}
 function startBlock() {
   const b = actBlock(); if (!b || !sess || MODE === 'tv') return;
   const now = PN();
@@ -1039,7 +1089,10 @@ function startBlock() {
   if (!sess.inici) { sess.inici = now; addCmd({ a: 'start', p: [sess.id, now] }); }
   if (isPaused()) { msg('El cronòmetre està en pausa: prem REPRENDRE.'); return; }
   audio(); reorderLanes(b);
-  b.ini = eff(now) + (SND.cd || 0) * 1000; pushBlocks(); buzz(60); renderGrid(); updClock(); msg((SND.cd ? 'Sortida en ' + SND.cd + ' s: ' : 'Sortida del bloc: ') + b.nom, 2500);
+  b.ini = eff(now) + (SND.cd || 0) * 1000;
+  if (b.mode === 'ini') b.starts = [b.ini];
+  if (WAVE(b) && b.gap > 0 && !b.offMan) applyGap(b);   // onades: retards automàtics segons l'ordre de la pantalla
+  pushBlocks(); buzz(60); renderGrid(); updClock(); msg((SND.cd ? 'Sortida en ' + SND.cd + ' s: ' : 'Sortida del bloc: ') + b.nom, 2500);
 }
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 const OFFS = [0, 5, 10, 15, 20];
@@ -1050,7 +1103,7 @@ function offEditor(b, host) {
   for (const k of keys) {
     const row = h('div', 'orow'); row.appendChild(h('b', null, nm(k)));
     const chips = h('div', 'chips'); const cur = Math.round((b.off[k] || 0) / 1000);
-    const setOff = s => { if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); offEditor(b, host); };
+    const setOff = s => { b.offMan = true; if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); offEditor(b, host); };
     for (const s of OFFS) { const c = h('button', 'chip', s ? '−' + s : '0'); c.type = 'button'; c.setAttribute('aria-pressed', cur === s); c.onclick = () => setOff(s); chips.appendChild(c); }
     const cu = h('button', 'chip', OFFS.indexOf(cur) < 0 ? '−' + cur : '✎'); cu.type = 'button'; cu.setAttribute('aria-pressed', OFFS.indexOf(cur) < 0);
     cu.onclick = () => { const v = prompt('Retard de sortida de ' + nm(k) + ' en segons (p. ex. 7)', cur || ''); if (v == null) return; const n = parseFloat(String(v).replace(',', '.').replace('−', '').replace('-', '')); if (isNaN(n) || n < 0) { msg('Escriu un nombre de segons.'); return; } setOff(Math.round(n)); };
@@ -1116,11 +1169,11 @@ function blockPanel(id) {
   const edit = id ? blockById(id) : null;
   const ref = edit || actBlock() || sess.blocs[sess.blocs.length - 1] || null;
   const src = edit || ref;
-  const st = { nom: edit ? edit.nom : '', n: edit ? edit.n : (ref ? ref.n : 10), m: edit ? edit.m : sess.metres, iv: src ? src.iv || 0 : 90000, ivs: src && src.ivs ? src.ivs.slice() : null, rest: src ? src.rest || 0 : 0, ctrl: edit ? !!edit.ctrl : false, mode: edit ? bmode(edit) : (ref ? bmode(ref) : 'reg'), custom: !!edit, parc: edit ? (edit.parc || 0) : 0 };
+  const st = { nom: edit ? edit.nom : '', n: edit ? edit.n : (ref ? ref.n : 10), m: edit ? edit.m : sess.metres, iv: src ? src.iv || 0 : 90000, ivs: src && src.ivs ? src.ivs.slice() : null, rest: src ? src.rest || 0 : 0, ctrl: edit ? !!edit.ctrl : false, mode: edit ? bmode(edit) : (ref ? bmode(ref) : 'reg'), custom: !!edit, parc: edit ? (edit.parc || 0) : 0, gap: edit ? (edit.gap || 0) : (ref && ref.mode === 'ini' ? ref.gap || 0 : 5) };
   if (!edit && !src) { st.iv = 90000; }
   const sh = $('menuSheet'); sh.replaceChildren();
   sh.appendChild(h('b', null, edit ? 'Editar bloc' : 'Nou bloc'));
-  const live = () => { if (!edit) return; edit.nom = st.nom.trim() || autoName(st); edit.n = st.n; edit.m = st.m; edit.iv = st.iv; edit.ivs = st.ivs; edit.rest = st.rest; edit.ctrl = st.ctrl; edit.mode = st.mode; edit.parc = st.parc || 0; pushBlocks(); syncPlanParc(edit); renderGrid(); };
+  const live = () => { if (!edit) return; edit.nom = st.nom.trim() || autoName(st); edit.n = st.n; edit.m = st.m; edit.iv = st.iv; edit.ivs = st.ivs; edit.rest = st.rest; edit.ctrl = st.ctrl; edit.mode = st.mode; edit.parc = st.parc || 0; if (edit.gap !== st.gap) { edit.gap = st.gap; if (WAVE(edit)) applyGap(edit); } pushBlocks(); syncPlanParc(edit); renderGrid(); };
   const fNom = h('label', 'fld', 'Nom del bloc'); const iNom = document.createElement('input'); iNom.value = edit ? edit.nom : ''; iNom.placeholder = autoName(st);
   iNom.oninput = () => { st.nom = iNom.value; st.custom = true; };
   iNom.onchange = live; fNom.appendChild(iNom); sh.appendChild(fNom);
@@ -1133,8 +1186,18 @@ function blockPanel(id) {
   iM.oninput = () => { st.m = Math.max(1, parseInt(iM.value, 10) || 100); refreshName(); }; iM.onchange = live;
   sh.appendChild(h('b', null, 'Com es registra'));
   const mch = h('div', 'chips'), mht = h('p', 'hint', MODEHINT[st.mode]);
-  const drawM = () => { mch.replaceChildren(); Object.keys(MODEDEF).forEach(mk2 => { const c = h('button', 'chip', MODEDEF[mk2]); c.type = 'button'; c.setAttribute('aria-pressed', st.mode === mk2); c.onclick = () => { st.mode = mk2; mht.textContent = MODEHINT[mk2]; drawM(); live(); }; mch.appendChild(c); }); };
-  drawM(); sh.append(mch, mht);
+  const drawM = () => { mch.replaceChildren(); Object.keys(MODEDEF).forEach(mk2 => { const c = h('button', 'chip', MODEDEF[mk2]); c.type = 'button'; c.setAttribute('aria-pressed', st.mode === mk2); c.onclick = () => { st.mode = mk2; mht.textContent = MODEHINT[mk2]; drawM(); drawG(); live(); }; mch.appendChild(c); }); };
+  const gbx = h('div'); 
+  const GAPS = [0, 5, 10, 15, 20];
+  const drawG = () => {
+    gbx.replaceChildren(); if (['ini', 'reg', 'sort'].indexOf(st.mode) < 0) return;
+    gbx.appendChild(h('b', null, 'Els nedadors surten…'));
+    const gc = h('div', 'chips');
+    GAPS.forEach(v => { const c = h('button', 'chip', v ? 'cada ' + v + ' s' : 'tots junts'); c.type = 'button'; c.setAttribute('aria-pressed', st.gap === v); c.onclick = () => { st.gap = v; drawG(); live(); }; gc.appendChild(c); });
+    gbx.appendChild(gc);
+    gbx.appendChild(h('p', 'hint', 'En cada carril, el 1r surt a l\'inici, el 2n al cap de 5/10 s, etc. (ordre de la pantalla). Aquest retard es descompta del temps d\'arribada. Pots afinar-lo per nedador més avall.'));
+  };
+  drawM(); sh.append(mch, mht, gbx); drawG();
   sh.appendChild(h('b', null, 'Parcials dins de cada repetició'));
   const pch = h('div', 'chips'), pht = h('p', 'hint', '');
   const drawP = () => {
@@ -1162,7 +1225,8 @@ function blockPanel(id) {
     sh.appendChild(h('b', null, 'Retard de sortida de cada nedador'));
     sh.appendChild(h('p', 'hint', '−5 vol dir que va sortir 5 s més tard i se li descompten del temps. S\'edita abans, durant o després del bloc.'));
     const oh = h('div'); sh.appendChild(oh); offEditor(edit, oh);
-    const z = h('button', 'sec', 'Posar tots els retards a 0'); z.type = 'button'; z.onclick = () => { edit.off = {}; pushBlocks(); renderGrid(); offEditor(edit, oh); }; sh.appendChild(z);
+    const z = h('button', 'sec', 'Posar tots els retards a 0'); z.type = 'button'; z.onclick = () => { edit.off = {}; edit.offMan = true; pushBlocks(); renderGrid(); offEditor(edit, oh); }; sh.appendChild(z);
+    if (edit.mode === 'ini' && edit.starts.length > 1) { const ru = h('button', 'sec', '↶ Esborrar l\'últim ▶ INICI (' + edit.starts.length + ' fets)'); ru.type = 'button'; ru.onclick = () => { closeMenu(); undoRep(); }; sh.appendChild(ru); }
     if (edit.fi != null) { const rf = h('button', 'sec', 'Esborrar l\'arribada (tornar a comptar)'); rf.type = 'button'; rf.onclick = () => { edit.fi = null; pushBlocks(); closeMenu(); renderGrid(); }; sh.appendChild(rf); }
     const rowB = h('div', 'row');
     const cl = h('button', 'sec', edit.closed ? 'Reobrir bloc' : 'Tancar bloc'); cl.style.flex = '1'; cl.onclick = () => { edit.closed = !edit.closed; const pi = (sess.pla || []).find(x => x.bid === edit.id); if (pi) { pi.estat = edit.closed ? 'fet' : 'curs'; pushPlan(); } pushBlocks(); closeMenu(); renderGrid(); msg(edit.closed ? 'Bloc tancat.' : 'Bloc reobert.'); };
@@ -1179,7 +1243,7 @@ function blockPanel(id) {
     const mk = h('button', null, 'Crear bloc'); mk.style.flex = '2';
     mk.onclick = () => {
       const prevAct = actBlock(); if (prevAct) closeBlockLink(prevAct);
-      const nb = { id: newBlockId(), nom: st.nom.trim() || autoName(st), n: st.n, m: st.m, iv: st.iv, ivs: st.ivs, rest: st.rest, ini: null, off: keep && keep.checked ? Object.assign({}, ref.off) : {}, closed: false, ctrl: st.ctrl, mode: st.mode, parc: st.parc || 0, fi: null };
+      const nb = { id: newBlockId(), nom: st.nom.trim() || autoName(st), n: st.n, m: st.m, iv: st.iv, ivs: st.ivs, rest: st.rest, ini: null, off: keep && keep.checked ? Object.assign({}, ref.off) : {}, closed: false, ctrl: st.ctrl, mode: st.mode, parc: st.parc || 0, fi: null, starts: [], gap: st.gap != null ? st.gap : 5 };
       sess.blocs.push(nb); pushBlocks(); pushPlan(); closeMenu(); renderGrid(); msg('Bloc creat: ' + nb.nom + '. Prem ▶ SORTIDA quan surtin.', 4000);
     };
     const bk = h('button', 'sec', 'Enrere'); bk.style.flex = '1'; bk.onclick = closeMenu; rowB.append(mk, bk); sh.appendChild(rowB);
@@ -1217,6 +1281,11 @@ function renderPlanBar() {
     const mr = h('div', 'mrow'), cur = guessMode(nx);
     Object.keys(MODEDEF).forEach(m2 => { const c = h('button', 'chip', MODEDEF[m2]); c.type = 'button'; c.setAttribute('aria-pressed', cur === m2); c.onclick = () => { nx.mode = m2; pushPlan(); renderPlanBar(); }; mr.appendChild(c); });
     el.appendChild(mr);
+    if (['ini', 'reg', 'sort'].indexOf(cur) >= 0) {
+      const gr = h('div', 'mrow'), cg = nx.gap != null ? nx.gap : 5;
+      [0, 5, 10, 15, 20].forEach(v => { const c = h('button', 'chip', v ? 'cada ' + v + ' s' : 'junts'); c.type = 'button'; c.setAttribute('aria-pressed', cg === v); c.onclick = () => { nx.gap = v; pushPlan(); renderPlanBar(); }; gr.appendChild(c); });
+      el.appendChild(gr);
+    }
   }
   const r3 = h('div', 'pr3');
   if (nx) {
@@ -1233,7 +1302,7 @@ function startPlan(pid) {
   const last = prev || sess.blocs[sess.blocs.length - 1];
   if (last) off = Object.assign({}, last.off);
   if (prev) closeBlockLink(prev);
-  const nb = { id: newBlockId(), nom: it.nom, n: it.n, m: it.m, iv: it.iv || 0, ivs: it.ivs || null, rest: it.rest || 0, ini: null, off: off, closed: false, ctrl: !!it.ctrl, pid: it.pid, mode: guessMode(it), parc: it.parc || 0, fi: null };
+  const nb = { id: newBlockId(), nom: it.nom, n: it.n, m: it.m, iv: it.iv || 0, ivs: it.ivs || null, rest: it.rest || 0, ini: null, off: off, closed: false, ctrl: !!it.ctrl, pid: it.pid, mode: guessMode(it), parc: it.parc || 0, fi: null, starts: [], gap: it.gap != null ? it.gap : 5 };
   sess.blocs.push(nb); it.estat = 'curs'; it.bid = nb.id;
   pushBlocks(); pushPlan(); closeMenu(); renderGrid(); buzz(40);
   msg('Bloc preparat: ' + nb.nom + '. Prem ▶ SORTIDA quan surtin.', 4000);
@@ -1349,13 +1418,13 @@ function renderPin() {
   const pars = L.filter(x => x.d.par === 0).map(x => x.par).filter(x => x != null);
   const avg = pars.length ? pars.reduce((p, c) => p + c, 0) / pars.length : null, best = pars.length ? Math.min(...pars) : null;
   const hd = h('div', 'ph'); hd.appendChild(h('b', null, nm(pinK)));
-  hd.appendChild(h('span', 'sp1', (b ? L.filter(x => x.d.par === 0).length + ' al bloc · ' : '') + total + ' en total' + (avg != null ? ' · mitjana ' + fmtSp(avg, 1) : '') + (best != null ? ' · millor ' + fmtSp(best, 1) : '')));
+  hd.appendChild(h('span', 'sp1', (b ? L.filter(x => x.d.par === 0).length + ' al bloc · ' : '') + total + ' en total' + (avg != null ? ' · mitjana ' + fmtSp(avg, 2) : '') + (best != null ? ' · millor ' + fmtSp(best, 2) : '')));
   const fi = h('button', 'sec', 'Fitxa'); fi.type = 'button'; fi.onclick = () => openProfile(pinK);
   const x = h('button', 'sec', '✕'); x.type = 'button'; x.onclick = () => { pinK = null; renderPin(); fit(); };
   hd.append(fi, x); el.appendChild(hd);
   const pl = h('div', 'pl');
   if (!L.length) pl.appendChild(h('span', null, 'encara sense parcials'));
-  L.slice(-8).reverse().forEach(r => { const s = h('span', r.d.par === 0 && r.par != null && r.par === best && L.length > 1 ? 'bst' : null); const sm = h('small', null, '#' + r.d.rep + (r.d.par > 0 ? '·p' + r.d.par : '')); s.append(sm, document.createTextNode(r.par != null ? fmtSp(r.par, 1) : '—')); pl.appendChild(s); });
+  L.slice(-8).reverse().forEach(r => { const s = h('span', r.d.par === 0 && r.par != null && r.par === best && L.length > 1 ? 'bst' : null); const sm = h('small', null, '#' + r.d.rep + (r.d.par > 0 ? '·p' + r.d.par : '')); s.append(sm, document.createTextNode(r.par != null ? fmtSp(r.par, 2) : '—')); pl.appendChild(s); });
   el.appendChild(pl);
 }
 function openProfile(k) {
@@ -1366,7 +1435,7 @@ function openProfile(k) {
     sh.appendChild(h('p', 'hint', 'Retard de sortida al bloc «' + b.nom + '» (−5 = va sortir 5 s tard):'));
     const host = h('div'); sh.appendChild(host);
     const one = () => { host.replaceChildren(); const row = h('div', 'orow'); row.appendChild(h('b', null, 'Retard')); const chips = h('div', 'chips'); const cur = Math.round((b.off[k] || 0) / 1000);
-      const setOff = s => { if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); one(); };
+      const setOff = s => { b.offMan = true; if (s) b.off[k] = s * 1000; else delete b.off[k]; pushBlocks(); renderGrid(); one(); };
       for (const s of OFFS) { const c = h('button', 'chip', s ? '−' + s : '0'); c.type = 'button'; c.setAttribute('aria-pressed', cur === s); c.onclick = () => setOff(s); chips.appendChild(c); }
       const cu = h('button', 'chip', OFFS.indexOf(cur) < 0 ? '−' + cur : '✎'); cu.type = 'button'; cu.setAttribute('aria-pressed', OFFS.indexOf(cur) < 0);
       cu.onclick = () => { const v = prompt('Retard en segons', cur || ''); if (v == null) return; const n = parseFloat(String(v).replace(',', '.').replace('−', '').replace('-', '')); if (isNaN(n) || n < 0) { msg('Escriu un nombre de segons.'); return; } setOff(Math.round(n)); };
@@ -1379,9 +1448,9 @@ function openProfile(k) {
   L.slice().reverse().forEach(r => {
     const bl = blockById(r.raw[2]); const row = h('div', 'prow');
     row.appendChild(h('span', null, (bl ? bl.nom.split(' ')[0] : 'lliure') + ' #' + r.d.rep + (r.d.par > 0 ? ' p' + r.d.par + (r.d.q > 1 ? '/' + r.d.q : '') : '')));
-    row.appendChild(h('b', null, r.par != null ? (r.d.est ? '≈' : '') + fmtSp(r.par, 1) : '—'));
-    row.appendChild(h('span', null, r.d.de != null ? fmtSp(r.d.de, 1) : ''));
-    row.appendChild(h('span', null, r.d.cy != null ? fmtSp(r.d.cy, 1) : ''));
+    row.appendChild(h('b', null, r.par != null ? (r.d.est ? '≈' : '') + fmtSp(r.par, 2) : '—'));
+    row.appendChild(h('span', null, r.d.de != null ? fmtSp(r.d.de, 2) : ''));
+    row.appendChild(h('span', null, r.d.cy != null ? fmtSp(r.d.cy, 2) : ''));
     sh.appendChild(row);
   });
   const c = h('button', 'sec', 'Tancar'); c.onclick = closeMenu; sh.appendChild(c);
@@ -1433,9 +1502,10 @@ function tapGuard(k, b, m, now) {
   if (sess.tipus === 'repte') return true;
   let why = null;
   if (!b) { if (sess.blocs.length && sess.tipus === 'entreno') why = 'No hi ha cap bloc obert (prem ＋ Bloc o Començar).'; }
-  else if (bmode(b) === 'reg' && b.n > 0) {
+  else if ((bmode(b) === 'reg' || bmode(b) === 'ini') && b.n > 0) {
     const q = qOf(b), mine = (m.reps[k] || []).filter(x => x[2] === b.id).length;
     if (mine >= b.n * q) why = nm(k) + ' ja ha fet les ' + b.n + ' repeticions' + (q > 1 ? ' amb parcials' : '') + ' del bloc.';
+    else if (bmode(b) === 'ini' && mine >= b.starts.length * q) why = b.ini == null ? 'Primer prem ▶ INICI.' : 'Encara no has premut ▶ INICI d\'una nova repetició.';
   }
   if (!why) return true;
   if (guardAt[k] && now - guardAt[k] < 600) return false;
@@ -1446,7 +1516,7 @@ function tapGuard(k, b, m, now) {
 function suspectTap(k) {
   const dd = derived(k), a = (LM || model()).reps[k] || [], n = dd.length - 1; if (n < 1 || dd[n].par !== 0 || dd[n].tr == null) return;
   let pv = null; for (let i = n - 1; i >= 0; i--) if (dd[i].par === 0 && a[i][2] === a[n][2] && dd[i].tr != null) { pv = dd[i].tr; break; }
-  if (pv != null && dd[n].tr < pv * 0.4) msg('⚠ ' + nm(k) + ': toc molt ràpid (' + fmtSp(dd[n].tr, 1) + ' després de ' + fmtSp(pv, 1) + '). És un parcial? Prem ↶ Desfer o activa «Parcials» al bloc (✎).', 6000);
+  if (pv != null && dd[n].tr < pv * 0.4) msg('⚠ ' + nm(k) + ': toc molt ràpid (' + fmtSp(dd[n].tr, 2) + ' després de ' + fmtSp(pv, 2) + '). És un parcial? Prem ↶ Desfer o activa «Parcials» al bloc (✎).', 6000);
 }
 /** Toc dins d'un bloc de grup: parcial d'aquest nedador (el crono del grup no s'atura) */
 function gTap(k, b, now) {
@@ -1454,7 +1524,7 @@ function gTap(k, b, now) {
   if (lastTap[k] && now - lastTap[k] < DEBOUNCE) return;
   lastTap[k] = now; arrive(k, now); buzz(25);
   const dd = derived(k), q = dd[dd.length - 1];
-  msg('Parcial ' + q.par + ' de ' + nm(k) + ': ' + (q.cy != null ? fmtSp(q.cy, 1) : '—') + '  (el grup segueix)', 3000);
+  msg('Parcial ' + q.par + ' de ' + nm(k) + ': ' + (q.cy != null ? fmtSp(q.cy, 2) : '—') + '  (el grup segueix)', 3000);
   const el = document.querySelector('.tile[data-k="' + CSS.escape(k) + '"]'); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 250); }
 }
 function tapTile(k, nowArg, force) {
@@ -1469,7 +1539,7 @@ function tapTile(k, nowArg, force) {
     push(k, -1); buzz(30); msg('−1 a ' + nm(k)); return;
   }
   const gb3 = actBlock(), q3 = qOf(gb3), mid = gb3 && q3 > 1 && (m.reps[k] || []).filter(x => x[2] === gb3.id).length % q3 !== 0;   // a mig d'una repetició amb parcials: el toc és un parcial, no una sortida
-  if (isDet(k) && !m.out[k] && !mid) {
+  if (isDet(k) && !m.out[k] && !mid && !(gb3 && gb3.mode === 'ini')) {
     if (!force && lastTap[k] && now - lastTap[k] < 800) return;
     lastTap[k] = now; depart(k, now); buzz(20); return;
   }
@@ -1763,7 +1833,7 @@ let resBlk = '*';
 function renderRes() {
   const gp = $('resGrp'), gb = sess.blocs.filter(b => bmode(b) === 'grup' && b.ini != null);
   gp.replaceChildren(); gp.classList.toggle('hide', !gb.length);
-  if (gb.length) { gp.appendChild(h('b', null, 'Blocs de grup (cronòmetre únic)')); gb.forEach(b => { const q = h('p', null, (b.ctrl ? '★ ' : '') + b.nom + ' — ' + (b.fi != null ? fmtSp(b.fi - b.ini, 1) : 'sense arribada')); q.style.cssText = 'margin:4px 0;font-size:16px'; gp.appendChild(q); }); }
+  if (gb.length) { gp.appendChild(h('b', null, 'Blocs de grup (cronòmetre únic)')); gb.forEach(b => { const q = h('p', null, (b.ctrl ? '★ ' : '') + b.nom + ' — ' + (b.fi != null ? fmtSp(b.fi - b.ini, 2) : 'sense arribada')); q.style.cssText = 'margin:4px 0;font-size:16px'; gp.appendChild(q); }); }
   const m = model(), ks = visibleKeys(m);
   const avg = arr => arr.length ? arr.reduce((p, c) => p + c, 0) / arr.length : null;
   const host = $('resBlk'); host.replaceChildren();
@@ -1786,7 +1856,7 @@ function renderRes() {
   for (const r of rows) {
     const tr = document.createElement('tr');
     const l = resBlk === '*' ? lvl(r.n) : 0, mark = r.est ? '≈' : '';
-    for (const [v, cls] of [[(l ? LV[l].ic + ' ' : '') + nm(r.k), ''], [r.n, 'n'], [r.tr != null ? mark + fmtSp(r.tr, 1) : fmtSp(r.cy, 1), 'n'], [r.de != null ? mark + fmtSp(r.de, 1) : '', 'n'], [fmtSp(r.best, 1), 'n']]) {
+    for (const [v, cls] of [[(l ? LV[l].ic + ' ' : '') + nm(r.k), ''], [r.n, 'n'], [r.tr != null ? mark + fmtSp(r.tr, 2) : fmtSp(r.cy, 2), 'n'], [r.de != null ? mark + fmtSp(r.de, 2) : '', 'n'], [fmtSp(r.best, 2), 'n']]) {
       const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.appendChild(td);
     }
     body.appendChild(tr);
