@@ -1,0 +1,140 @@
+/* Registre CN Navàs 9 · motor de càlcul (pur: mateixes dades → mateixos temps)
+ * Només es guarda l'hora real de cada toc; tot el que es veu es calcula d'aquí. */
+(function (root) {
+  const MIN_T = { 25: 10000, 50: 22000, 100: 50000, 200: 105000, 400: 220000 };
+  const WIN = { 25: 8000, 50: 15000, 100: 30000 };
+  const minT = m => MIN_T[m] || m * 500;
+  const depWin = m => Math.min(WIN[m] || Math.max(8000, m * 300), minT(m) * 0.8);
+
+  /** desfasament (ms) del nedador k a la repetició i */
+  function offAt(b, k, i) {
+    const l = (b.offs && b.offs[k]) || [];
+    let v = 0;
+    l.forEach(e => { if (e.from <= i) v = e.ms; });
+    return v;
+  }
+  /** inici comú de la repetició i (sense desfasament), o null si encara no existeix */
+  function repStart(b, i) {
+    if (!b.starts || !b.starts.length) return null;
+    if (b.mode === 'cicle') return b.starts[0] + i * b.iv;
+    if (b.mode === 'manual') return b.starts[i] != null ? b.starts[i] : null;
+    return i === 0 ? b.starts[0] : null; // continu i descans
+  }
+  const nOf = b => b.mode === 'continu' ? 1 : Math.max(1, b.n | 0);
+  const qOf = b => (b.parc > 0 && b.m > b.parc) ? Math.round(b.m / b.parc) : 1;
+
+  /**
+   * Repeticions d'un nedador en un bloc.
+   * taps: [{ts}] d'aquest nedador i bloc, no anul·lats. opts: {det: doble toc, now}
+   */
+  function swimmer(b, k, taps, opts) {
+    opts = opts || {};
+    const now = opts.now || Date.now(), det = !!opts.det;
+    const n = nOf(b), q = qOf(b), m = b.m;
+    const ts = taps.map(t => t.ts).sort((a, c) => a - c);
+    const reps = [];
+    for (let i = 0; i < n; i++) reps.push({ i: i, plan: null, depT: null, taps: [], skip: false });
+    if (!b.starts || !b.starts.length) return finish(b, k, reps, q, now);
+
+    if (b.mode === 'descans') {
+      let i = 0;
+      reps[0].plan = b.starts[0] + offAt(b, k, 0);
+      ts.forEach(t => {
+        if (i >= n) { reps[n - 1].taps.push(t); return; }
+        const r = reps[i];
+        if (det && r.depT == null && !r.taps.length) { r.depT = t; return; }
+        r.taps.push(t);
+        if (r.taps.length >= q) { i++; if (i < n) reps[i].plan = t + (b.rest || 0); }
+      });
+      return finish(b, k, reps, q, now);
+    }
+
+    for (let i = 0; i < n; i++) { const s = repStart(b, i); reps[i].plan = s == null ? null : s + offAt(b, k, i); }
+    ts.forEach(t => {
+      let cand = 0;
+      for (let i = 0; i < n; i++) if (reps[i].plan != null && reps[i].plan - 3000 <= t) cand = i;
+      let r = reps[cand];
+      // arribada tardana: cau poc després de la sortida següent i l'anterior encara no té arribada
+      if (cand > 0 && !r.taps.length && r.depT == null) {
+        const p = reps[cand - 1];
+        if (p.taps.length < q && !p.skip && (t - r.plan) < minT(m) &&
+            (p.taps.length > 0 || p.depT != null || (t - p.plan) >= minT(m))) {
+          p.taps.push(t);
+          if (b.mode === 'cicle' && p.taps.length >= q) r.skip = true; // descansa fins a la sortida següent
+          return;
+        }
+      }
+      if (r.skip && cand + 1 < n && reps[cand + 1].plan != null) r = reps[cand + 1];
+      if (!r.taps.length && r.depT == null && r.plan != null) {
+        const dt = t - r.plan;
+        if (det || (b.dtap && dt > -3000 && dt < depWin(m))) { r.depT = t; return; }
+      }
+      r.taps.push(t);
+    });
+    return finish(b, k, reps, q, now);
+  }
+
+  function finish(b, k, reps, q, now) {
+    const man = (b.man && b.man[k]) || {};
+    const ns = (b.nosurt && b.nosurt[k]) || {};
+    const retFrom = b.ret && b.ret[k] != null ? b.ret[k] : null;
+    let prevArr = null, arrivals = 0;
+    const n = reps.length;
+    reps.forEach((r, i) => {
+      r.dep = r.depT != null ? r.depT : r.plan;
+      const nextStarted = i + 1 < n && reps[i + 1].plan != null && now >= reps[i + 1].plan;
+      r.closed = b.fi != null || nextStarted || r.taps.length >= q;
+      let arr = null, parc = [];
+      if (r.taps.length) {
+        if (r.taps.length >= q || r.closed) { arr = r.taps[r.taps.length - 1]; parc = r.taps.slice(0, -1); }
+        else parc = r.taps.slice();
+      }
+      r.arr = arr;
+      r.parcs = parc.map((t, j) => ({ acc: t - r.dep, dif: t - (j ? parc[j - 1] : r.dep) }));
+      r.t = arr != null && r.dep != null ? arr - r.dep : null;
+      r.des = (prevArr != null && r.dep != null && r.dep > prevArr) ? r.dep - prevArr : null;
+      r.extra = Math.max(0, r.taps.length - q);
+      if (retFrom != null && i >= retFrom && !r.taps.length) r.estat = 'ret';
+      else if ((ns[i] || man[i] === 'no' || r.skip) && !r.taps.length) r.estat = 'nosurt';
+      else if (r.t != null) {
+        if (man[i] === 'del') { r.estat = 'sense'; r.t = null; }
+        else r.estat = man[i] === 'ok' ? 'ok' : ((r.t < minT(b.m) || r.extra > 0) ? 'dubtos' : 'ok');
+      }
+      else if (r.closed && r.plan != null) r.estat = man[i] === 'ned' ? 'ned' : 'sense';
+      else r.estat = 'pend';
+      if (r.estat === 'ok' || r.estat === 'dubtos') arrivals++;
+      if (arr != null) prevArr = arr;
+    });
+    return { k: k, reps: reps, q: q, arrivals: arrivals };
+  }
+
+  /** estat en directe d'una casella: idle · run · wait (cd: compte enrere) · stop · off */
+  function live(b, res, now, stopped) {
+    if (stopped) return { kind: 'off' };
+    if (!b.starts || !b.starts.length) return { kind: 'idle' };
+    if (b.fi != null) return { kind: 'stop' };
+    const reps = res.reps, n = reps.length;
+    let j = -1, last = -1;
+    for (let i = 0; i < n; i++) {
+      const r = reps[i];
+      if (r.plan == null) break;
+      last = i;
+      if (r.estat === 'ret') return { kind: 'off' };
+      if (r.estat === 'nosurt' || r.estat === 'sense' || r.estat === 'ned') continue;
+      if (r.arr == null) { j = i; break; }
+    }
+    if (j < 0) {
+      if (last === n - 1) return { kind: 'stop' };
+      const nx = last + 1 < n ? reps[last + 1] : null;
+      if (nx && nx.plan != null && nx.plan > now) return { kind: 'wait', ms: nx.plan - now, cd: true };
+      const la = last >= 0 ? reps[last].arr : null;
+      return { kind: 'wait', ms: la != null ? now - la : 0, cd: false };
+    }
+    const r = reps[j];
+    if (r.dep != null && now < r.dep) return { kind: 'wait', ms: r.dep - now, cd: true };
+    return { kind: 'run', ms: now - r.dep, rep: j, parc: r.parcs.length };
+  }
+
+  const E = { swimmer: swimmer, live: live, offAt: offAt, repStart: repStart, qOf: qOf, nOf: nOf, minT: minT, depWin: depWin };
+  if (typeof module !== 'undefined') module.exports = E; else root.E9 = E;
+})(this);
