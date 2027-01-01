@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .clkB .bigB{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
 .bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
+.top .chips{flex-wrap:nowrap}.top .chips .chip{padding:0 10px;white-space:nowrap}.crbig>.bt{flex:0 0 auto;height:46px}
 .crmain{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .crmini{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:6px 6px 6px 10px;border:1px solid transparent}
 .crmini.on{border-color:var(--ok)}
@@ -71,9 +72,19 @@ table.laps{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 table.laps th{color:var(--mut);font-size:12px;font-weight:600;text-align:right;padding:4px 6px}table.laps th:first-child,table.laps td:first-child{text-align:left}
 table.laps td{padding:7px 6px;border-top:1px solid #2a3b55;text-align:right}
 table.laps td.fast{color:#4ade80;font-weight:700}table.laps td.slow{color:#f87171;font-weight:700}
+.crbody{flex:1;min-height:0;display:flex;gap:10px}
+.app.left .crbody,.app.left .crmini{flex-direction:row-reverse}
+.crcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px;width:118px;flex:0 0 118px}
+.rb.tmain{width:82px;height:82px;border-radius:41px;font-size:34px;border:0}.rb.pl{background:var(--blue);color:#fff}
+.rb.sm{width:52px;height:52px;font-size:22px}.rb.hold{outline:3px solid #f87171}
+.rb.main{width:118px;height:150px;border-radius:28px;font-size:46px;border:0}
+.rb.main.lap{background:#f1f5f9;color:#0e1a2b}.rb.main.go{background:var(--ok);color:#052e16}
+.rb.pz{width:76px;height:76px;border-radius:38px;background:#a16207;color:#fff;border:0;font-size:28px}
+.mbtn{display:flex;gap:6px;align-items:center}.app.left .mbtn{flex-direction:row-reverse}
+.mb{height:52px;min-width:72px;border-radius:12px;border:0;font-size:24px;font-weight:800}.mb.lap{background:#f1f5f9;color:#0e1a2b}.mb.go{background:var(--ok);color:#052e16}
+.ib.x{min-width:36px;width:36px;height:36px;padding:0;font-size:14px;color:var(--mut)}
 .crbtn{display:flex;justify-content:space-around;align-items:center;padding-top:4px}
 .rb{width:64px;height:64px;border-radius:32px;border:1px solid var(--line);background:var(--btn);font-size:26px}
-.rb.main{width:82px;height:82px;border-radius:41px;font-size:34px;border:0}.rb.pl{background:var(--blue);color:#fff}.rb.pz{background:#a16207;color:#fff}
 .bt.addc{flex:0 0 auto;height:44px}
 .tmnum{font-size:96px;margin:10px 0}
 .tmch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.chip.big{min-height:58px;font-size:22px}
@@ -110,6 +121,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 .li .t{flex:1;min-width:0}.li small{color:var(--mut)}
 .li.cur{border-color:var(--blue)} .li.done{opacity:.55}
 .home{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.home>.bt,.home>.row{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -117,7 +129,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.4';
+const APP_VER = '9.5';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -311,9 +323,14 @@ function audio() {
 }
 function tone(f, d, v, type) { const a = audio(); if (!a || !SND.on) return; const o = a.createOscillator(), g = a.createGain(); o.type = type || 'square'; o.frequency.value = f; const vol = (v || 1) * [0, .25, .6, 1][SND.vol || 2]; g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + d); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d); }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
-let WHISTLE = localStorage.getItem('r9_whistle'), whistleEl = null;
+const SOUND = { go: localStorage.getItem('r9_whistle'), prep: localStorage.getItem('r9_prep') };
+const SKEY = { go: 'r9_whistle', prep: 'r9_prep' }, sEl = {};
+let WHISTLE = SOUND.go;
+function playS(kind) { const d = SOUND[kind]; if (!d || !SND.on) return false; try { if (!sEl[kind]) sEl[kind] = new Audio(d); const a = sEl[kind]; a.currentTime = 0; a.volume = [0, .3, .7, 1][SND.vol || 2]; a.play(); return true; } catch (e) { return false; } }
+function setSound(kind, data) { SOUND[kind] = data; sEl[kind] = null; if (kind === 'go') WHISTLE = data; try { if (data) localStorage.setItem(SKEY[kind], data); else localStorage.removeItem(SKEY[kind]); } catch (e) { msg('So massa llarg per desar-lo'); } }
 function sndTick() { buzz(40); tone(2400, .12, .9); }
-function sndGo() { buzz([120, 60, 120]); if (WHISTLE && SND.on) { try { if (!whistleEl) whistleEl = new Audio(WHISTLE); whistleEl.currentTime = 0; whistleEl.volume = 1; whistleEl.play(); return; } catch (e) {} } tone(2900, .5, 1); setTimeout(() => tone(2900, .35, 1), 180); }
+function sndPrep() { buzz(60); if (!playS('prep')) tone(2400, .12, .9); }
+function sndGo() { buzz([120, 60, 120]); if (playS('go')) return; tone(2900, .5, 1); setTimeout(() => tone(2900, .35, 1), 180); }
 const fired = {};
 /** sortides previstes dels pròxims 20 s (una per onada: desfasaments iguals es fusionen) */
 function upcomingDeps(now) {
@@ -330,7 +347,7 @@ function soundTick() {
   const now = NOW();
   upcomingDeps(now).forEach(D => {
     const key = Math.round(D / 200);
-    for (let s = SND.cd; s >= 1; s--) { const at = D - s * 1000, id = key + ':' + s; if (now >= at && now < at + 900 && !fired[id]) { fired[id] = 1; sndTick(); } }
+    for (let s = SND.cd; s >= 1; s--) { const at = D - s * 1000, id = key + ':' + s; if (now >= at && now < at + 900 && !fired[id]) { fired[id] = 1; if (s === SND.cd) sndPrep(); else if (!SOUND.prep || s <= 2) sndTick(); } }
     if (now >= D && now < D + 900 && !fired[key + ':go']) { fired[key + ':go'] = 1; sndGo(); }
   });
 }
@@ -636,14 +653,34 @@ function openConfig() {
       c.append(h('h3', null, 'SO'));
       c.append(chips([[0, 'Sense so'], [1, 'Baix'], [2, 'Normal'], [3, 'Màxim']], SND.on ? SND.vol : 0, v => { SND.on = v > 0; if (v) SND.vol = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); audio(); sndTick(); draw(); }));
       c.append(chips([[3, 'Avís 3 s abans'], [5, 'Avís 5 s abans']], SND.cd, v => { SND.cd = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); draw(); }));
-      const wr = h('div', 'row');
-      wr.append(btn('bt', WHISTLE ? '🎙 Tornar a gravar el xiulet' : '🎙 Grava el teu xiulet', recordWhistle));
-      if (WHISTLE) wr.append(btn('bt', '▶ Prova', () => sndGo()), btn('bt', 'Treure', () => { WHISTLE = null; whistleEl = null; localStorage.removeItem('r9_whistle'); draw(); }));
-      c.append(wr, h('p', 'hint', 'El xiulet gravat sona a cada sortida. Els avisos sonen per a cada onada, però només amb l\'app oberta.'));
+      soundPanel(c, draw);
       c.append(btn('bt pri', 'Fet', () => { saveState(); close(); }));
     };
     draw();
   });
+}
+/** gravar o triar els sons propis: «preparats» (avís) i «sortida» */
+function soundPanel(c, draw) {
+  [['prep', '«Preparats» (avís abans de sortir)'], ['go', 'Sortida (i final del descans)']].forEach(([k, t]) => {
+    c.append(h('h3', null, t.toUpperCase()));
+    const r = h('div', 'row');
+    r.append(btn('bt', SOUND[k] ? '🎙 Torna a gravar' : '🎙 Grava', () => recordSound(k, draw)));
+    const f = h('input'); f.type = 'file'; f.accept = 'audio/*'; f.hidden = true;
+    f.onchange = () => { const x = f.files[0]; if (!x) return; if (x.size > 400000) { msg('Arxiu massa gran: fes-lo de menys de 3 s'); return; } const fr = new FileReader(); fr.onload = () => { setSound(k, fr.result); msg('So desat ✓'); k === 'go' ? sndGo() : sndPrep(); draw(); }; fr.readAsDataURL(x); };
+    r.append(f, btn('bt', '📁 Arxiu', () => f.click()));
+    if (SOUND[k]) r.append(btn('ib', '▶', () => { audio(); k === 'go' ? sndGo() : sndPrep(); }, 'Prova'), btn('ib', '✕', () => { setSound(k, null); draw(); }, 'Treure'));
+    c.append(r);
+  });
+  c.append(h('p', 'hint', 'Si no n\'hi ha cap de gravat, sona el to agut. Els sons només sonen amb l\'app oberta a la pantalla.'));
+}
+async function recordSound(kind, draw) {
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const rec = new MediaRecorder(st), ch = [];
+    rec.ondataavailable = e => ch.push(e.data);
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); const bl = new Blob(ch, { type: rec.mimeType }); const fr = new FileReader(); fr.onload = () => { setSound(kind, fr.result); msg('Gravat ✓'); kind === 'go' ? sndGo() : sndPrep(); if (draw) draw(); }; fr.readAsDataURL(bl); };
+    msg(kind === 'go' ? 'Xiula ara… (2 s)' : 'Ara: «preparats»… (2 s)', 2200); rec.start(); setTimeout(() => rec.stop(), 2000);
+  } catch (e) { msg('No es pot fer servir el micròfon'); }
 }
 async function recordWhistle() {
   try {
@@ -1142,36 +1179,59 @@ function lapTable(laps, total) {
   return tb;
 }
 let crEls = [];
+/** botó amb pulsació llarga (per posar a zero sense voler) */
+function holdBtn(cls, txt, fn, aria) {
+  const b = btn(cls, txt, null, aria); let tm = null;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('hold'); tm = setTimeout(() => { tm = null; b.classList.remove('hold'); buzz(40); fn(); }, 600); });
+  const up = () => { if (tm) { clearTimeout(tm); tm = null; b.classList.remove('hold'); msg('Mantén premut ↺ per posar a zero'); } };
+  b.addEventListener('pointerup', up); b.addEventListener('pointerleave', () => { if (tm) { clearTimeout(tm); tm = null; b.classList.remove('hold'); } });
+  return b;
+}
+/** treure un crono: si tenia temps, queda a la memòria */
+function crDel(c) {
+  if (CR.c.length <= 1) return;
+  if (crEl(c, NOW()) > 0) { if (!confirm('Treure el ' + crLabel(c) + '? El temps queda a la memòria d\'avui.')) return; crReset(c); }
+  CR.c = CR.c.filter(y => y !== c); CR.sel = Math.max(0, Math.min(CR.sel, CR.c.length - 1)); crSave(); renderCrono();
+}
+/** botó principal: ▶ si està aturat, ⚑ parcial si va; el secundari ⏸ només quan va */
+function crMain(c, cls) { return c.run ? pbtn(cls + ' lap', '⚑', ts => crLap(c, ts), 'Parcial ' + c.l) : pbtn(cls + ' go', '▶', ts => crToggle(c, ts), (crEl(c, NOW()) ? 'Continua ' : 'Inicia ') + c.l); }
 function renderCrono(app) {
   app = app || $('#app'); if (!CRONO || !app) return; app.replaceChildren(); crEls = [];
+  app.classList.toggle('left', !!CR.left);
   const top = h('div', 'top'), tt = h('div', 't');
   const tabs = h('div', 'chips');
   [['crono', '⏱ Crono'], ['tm', '⏳ Descans']].forEach(([v, t]) => { const b = btn('chip', t, () => { CR.tab = v; crSave(); renderCrono(); }); b.setAttribute('aria-pressed', String(CR.tab === v)); tabs.append(b); });
   tt.append(tabs);
-  const nh = CR.hist.filter(r => r.when > Date.now() - 864e5 * CR_KEEP_DAYS).length;
-  top.append(tt, btn('ib', '🗂' + (nh ? ' ' + nh : ''), openRecs, 'Registres'), btn('ib', '⌂', () => { CRONO = false; render(); }, 'Inici'));
+  const nh = CR.hist.length;
+  top.append(tt, btn('ib', CR.left ? '✋E' : '✋D', () => { CR.left = !CR.left; crSave(); renderCrono(); msg(CR.left ? 'Botons a l\'esquerra (mà esquerra)' : 'Botons a la dreta (mà dreta)'); }, 'Canviar de mà'),
+    btn('ib', '🗂' + (nh ? ' ' + nh : ''), openRecs, 'Registres'), btn('ib', '⌂', () => { CRONO = false; app.classList.remove('left'); render(); }, 'Inici'));
   app.append(top);
   const main = h('div', 'crmain'); app.append(main);
   if (CR.tab === 'tm') { renderTimer(main); return; }
   const now = NOW(); if (CR.sel >= CR.c.length) CR.sel = 0;
-  // els altres cronos, en una línia cadascun
   CR.c.forEach((c, i) => {
     if (i === CR.sel) return;
     const row = h('div', 'crmini' + (c.run ? ' on' : ''));
     const lb = btn('crlb', null, () => { CR.sel = i; crSave(); renderCrono(); }); lb.append(h('b', null, crLabel(c)));
     const tm = h('span', 'crt', fmt(crEl(c, now))); lb.append(tm);
-    row.append(lb, pbtn('ib', '⚑', ts => crLap(c, ts), 'Parcial ' + c.l), pbtn('ib ' + (c.run ? 'pz' : 'pl'), c.run ? '⏸' : '▶', ts => crToggle(c, ts), c.run ? 'Pausa ' + c.l : 'Inicia ' + c.l));
-    main.append(row); crEls.push({ c: c, big: tm });
+    row.append(btn('ib x', '✕', () => crDel(c), 'Treure ' + c.l), lb);
+    const bs = h('div', 'mbtn'); if (c.run) bs.append(pbtn('ib pz', '⏸', ts => crToggle(c, ts), 'Pausa ' + c.l)); bs.append(crMain(c, 'mb'));
+    row.append(bs); main.append(row); crEls.push({ c: c, big: tm });
   });
   const c = CR.c[CR.sel], k = h('div', 'crbig');
-  const hd = h('div', 'bh'); hd.append(btn('chip', crLabel(c) + ' ✎', () => crName(c)), h('span', null, c.start ? dayTxt(c.start) + ' · ' + hhmm(c.start) : ''));
+  const hd = h('div', 'bh'), hl = h('div', 'row'); hl.style.cssText = 'flex:0 1 auto;gap:6px;align-items:center';
+  if (CR.c.length > 1) hl.append(btn('ib x', '✕', () => crDel(c), 'Treure ' + c.l));
+  hl.append(btn('chip', crLabel(c) + ' ✎', () => crName(c)));
+  hd.append(hl, h('span', null, c.start ? dayTxt(c.start) + ' · ' + hhmm(c.start) : ''));
   const big = h('div', 'crnum', fmt(crEl(c, now))), lap = h('div', 'crlap', '');
   k.append(hd, big, lap);
-  const lw = h('div', 'lapw'); if (c.laps.length) lw.append(lapTable(c.laps, null)); else lw.append(h('p', 'hint', 'Prem ⚑ per apuntar parcials. ↺ posa a zero i el temps queda a la memòria d\'avui (🗂).'));
-  k.append(lw);
-  const r = h('div', 'crbtn');
-  r.append(pbtn('rb', '⚑', ts => crLap(c, ts), 'Parcial'), pbtn('rb main ' + (c.run ? 'pz' : 'pl'), c.run ? '⏸' : '▶', ts => crToggle(c, ts), c.run ? 'Pausa' : 'Inicia'), btn('rb', '↺', () => crReset(c), 'Posar a zero'));
-  k.append(r); main.append(k);
+  const body = h('div', 'crbody');
+  const lw = h('div', 'lapw'); if (c.laps.length) lw.append(lapTable(c.laps, null)); else lw.append(h('p', 'hint', c.run ? 'Prem ⚑ a cada parcial.' : 'Prem ▶ per començar. Després el botó gran marca els parcials (⚑). Per posar a zero, mantén premut ↺.'));
+  const col = h('div', 'crcol');
+  col.append(holdBtn('rb sm', '↺', () => crReset(c), 'Posar a zero (mantén premut)'));
+  if (c.run) col.append(pbtn('rb pz', '⏸', ts => crToggle(c, ts), 'Pausa'));
+  col.append(crMain(c, 'rb main'));
+  body.append(lw, col); k.append(body); main.append(k);
   main.append(btn('bt addc', '＋ Crono', crAdd));
   crEls.push({ c: c, big: big, lap: lap }); wake();
 }
@@ -1214,14 +1274,15 @@ function renderTimer(main) {
   [[5, '5″'], [10, '10″'], [15, '15″'], [20, '20″'], [30, '30″'], [60, '1′']].forEach(([s, t]) => { const b = pbtn('chip big', t, () => tmStart(s * 1000)); b.setAttribute('aria-pressed', String(T.dur === s * 1000)); ch.append(b); });
   k.append(ch);
   const r = h('div', 'crbtn');
-  r.append(btn('rb', '↺', tmReset, 'Posar a zero'), pbtn('rb main ' + (T.end ? 'pz' : 'pl'), T.end ? '⏸' : '▶', () => T.end ? tmPause() : tmStart(), T.end ? 'Pausa' : 'Comença'), pbtn('rb', '⟳', () => tmStart(T.last), 'Repeteix l\'últim'));
-  k.append(r); main.append(k);
+  r.append(btn('rb', '↺', tmReset, 'Posar a zero'), pbtn('rb tmain ' + (T.end ? 'pz' : 'pl'), T.end ? '⏸' : '▶', () => T.end ? tmPause() : tmStart(), T.end ? 'Pausa' : 'Comença'), pbtn('rb', '⟳', () => tmStart(T.last), 'Repeteix l\'últim'));
+  k.append(r, btn('bt', '🔊 Sons propis (preparats / sortida)', () => sheet((c, close) => { const d = () => { c.replaceChildren(); c.append(h('h2', null, '🔊 Sons propis')); soundPanel(c, d); c.append(btn('bt', 'Tancar', close)); }; d(); })));
+  main.append(k);
 }
 function tmTick() {
   const T = CR.tm; if (!T.end) return;
   const now = NOW(), left = T.end - now; T.fired = T.fired || {};
-  [3, 2, 1].forEach(s => { if (left <= s * 1000 && left > (s - 1) * 1000 && !T.fired[s]) { T.fired[s] = 1; sndTick(); } });
-  if (left <= 0) { T.end = null; T.rem = null; T.fired = {}; crSave(); buzz([400, 150, 400, 150, 600]); tone(1900, .6, 1); setTimeout(() => tone(1900, .6, 1), 700); setTimeout(() => tone(2400, .9, 1), 1400); if (CRONO) { renderCrono(); msg('⏳ Descans acabat', 2500); } }
+  [3, 2, 1].forEach(s => { if (left <= s * 1000 && left > (s - 1) * 1000 && !T.fired[s]) { T.fired[s] = 1; if (s === 3) sndPrep(); else if (!SOUND.prep) sndTick(); } });
+  if (left <= 0) { T.end = null; T.rem = null; T.fired = {}; crSave(); buzz(800); if (!playS('go')) tone(2600, 1.1, 1); if (CRONO) { renderCrono(); msg('⏳ Descans acabat', 2500); } }
 }
 setInterval(() => {
   tmTick();
