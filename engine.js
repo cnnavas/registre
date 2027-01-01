@@ -20,6 +20,27 @@
     if (b.mode === 'manual') return b.starts[i] != null ? b.starts[i] : null;
     return i === 0 ? b.starts[0] : null; // continu i descans
   }
+  /** sortida j-èsima del crono c ('A' = el del bloc, 'B' = b.crB) */
+  function sched(b, c, j) {
+    const C = c === 'B' ? b.crB : b;
+    if (!C || !C.starts || !C.starts.length || j < 0) return null;
+    if (b.mode === 'cicle') return C.starts[0] + j * C.iv;
+    if (b.mode === 'manual') return C.starts[j] != null ? C.starts[j] : null;
+    return j === 0 ? C.starts[0] : null;
+  }
+  /** canvis de crono del nedador: [{from: rep, c: 'A'|'B', j0: índex de sortida del crono}] */
+  function segAt(b, k, i) {
+    const l = (b.grp && b.grp[k]) || [];
+    let e = null; l.forEach(x => { if (x.from <= i) e = x; });
+    return e;
+  }
+  /** inici previst (sense desfasament) de la repetició i del nedador k, tenint en compte el crono B */
+  function planBase(b, k, i) {
+    const e = segAt(b, k, i);
+    if (!e) return repStart(b, i);
+    return sched(b, e.c, (e.j0 || 0) + i - e.from);
+  }
+  const cronoAt = (b, k, i) => { const e = segAt(b, k, i); return e ? e.c : 'A'; };
   const nOf = b => b.mode === 'continu' ? 1 : Math.max(1, b.n | 0);
   const qOf = b => (b.parc > 0 && b.m > b.parc) ? Math.round(b.m / b.parc) : 1;
 
@@ -49,7 +70,7 @@
       return finish(b, k, reps, q, now);
     }
 
-    for (let i = 0; i < n; i++) { const s = repStart(b, i); reps[i].plan = s == null ? null : s + offAt(b, k, i); }
+    for (let i = 0; i < n; i++) { const s = planBase(b, k, i); reps[i].plan = s == null ? null : s + offAt(b, k, i); }
     ts.forEach(t => {
       let cand = 0;
       for (let i = 0; i < n; i++) if (reps[i].plan != null && reps[i].plan - 3000 <= t) cand = i;
@@ -135,6 +156,6 @@
     return { kind: 'run', ms: now - r.dep, rep: j, parc: r.parcs.length };
   }
 
-  const E = { swimmer: swimmer, live: live, offAt: offAt, repStart: repStart, qOf: qOf, nOf: nOf, minT: minT, depWin: depWin };
+  const E = { swimmer: swimmer, live: live, offAt: offAt, repStart: repStart, planBase: planBase, sched: sched, cronoAt: cronoAt, segAt: segAt, qOf: qOf, nOf: nOf, minT: minT, depWin: depWin };
   if (typeof module !== 'undefined') module.exports = E; else root.E9 = E;
 })(this);

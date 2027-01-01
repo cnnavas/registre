@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0e1a2b">
 <title>Registre 9 · CN Navàs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--bg:#0e1a2b;--card:#16263d;--btn:#1a2a42;--line:#33445e;--fg:#f1f5f9;--mut:#a5b4c8;--ok:#22c55e;--okbg:#12351f;--okfg:#4ade80;--wait:#f59e0b;--waitbg:#3a2a0e;--waitfg:#fbbf24;--bad:#ef4444;--badbg:#3b1219;--badfg:#f87171;--blue:#3b82f6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -48,6 +51,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tile.wait{border-color:var(--wait);background:var(--waitbg)} .tile.wait .tm{color:var(--waitfg)}
 .tile.stop{border-color:var(--bad);background:var(--badbg)} .tile.stop .tm{color:var(--badfg)}
 .tile.off{border-style:dashed;border-color:#64748b;opacity:.7}
+.tile.cA{box-shadow:inset 6px 0 0 #3b82f6}.tile.cB{box-shadow:inset 6px 0 0 #f97316}
+.clkB{display:flex;align-items:center;gap:8px;border-top:1px solid #2a3b55;padding-top:8px}
+.tagB{background:#f97316;color:#1c0d02;font-weight:800;border-radius:8px;padding:4px 8px;font-size:13px;white-space:nowrap}
+.clkB .bigB{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
+.bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
+.st{background:#13223a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.st .sw{display:flex;flex-direction:column;gap:2px;border-top:1px solid #23344f;padding-top:6px}
+.st .sw b{font-size:14px}.st .sw small{color:var(--mut);font-size:12px}
 .tile.hit{outline:3px solid #fff;outline-offset:-3px}
 .nx{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid #2a3b55;border-radius:12px;padding:8px 10px}
 .nx .t{flex:1;min-width:0}
@@ -85,7 +97,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.2';
+const APP_VER = '9.3';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -264,6 +276,8 @@ function undo() {
   if (u.t === 'tap') { const t = S.taps.find(x => x.cid === u.cid); if (t) { t.del = true; qTap(t); msg('Desfet: toc de ' + nm(t.k)); } }
   else if (u.t === 'start') { const b = S.blocks.find(x => x.id === u.b); if (b) { b.starts.pop(); msg('Desfet: l\'últim ▶ INICI'); } }
   else if (u.t === 'fi') { const b = S.blocks.find(x => x.id === u.b); if (b) { b.fi = null; msg('Bloc reobert'); } }
+  else if (u.t === 'grp') { const b = S.blocks.find(x => x.id === u.b); if (b) { b.grp[u.k] = u.prev; if (b.offs) b.offs[u.k] = u.prevOffs; msg('Desfet: canvi de crono'); } }
+  else if (u.t === 'startB') { const b = S.blocks.find(x => x.id === u.b); if (b && b.crB) { b.crB.starts.pop(); msg('Desfet: ▶ INICI del crono B'); } }
   else if (u.t === 'off') { const b = S.blocks.find(x => x.id === u.b); if (b) { b.offs[u.k] = u.prev; S.off[u.k] = u.prevS; msg('Desfet: desfasament'); } }
   saveState(); render();
 }
@@ -322,7 +336,7 @@ function render() {
   const top = h('div', 'top'), tt = h('div', 't');
   tt.append(h('b', null, S.nom), h('span', null, S.presents.length + ' nedadors · v' + APP_VER));
   const sy = h('span', 'sync'); sy.id = 'sync';
-  top.append(tt, sy, btn('ib', '⚙', () => openConfig(), 'Configuració del bloc'), btn('ib', '⌂', () => { S = null; localStorage.removeItem('r9_last'); render(); }, 'Sessions'));
+  top.append(tt, sy, btn('ib', '📊', () => openStats(), 'Resum de la sessió'), btn('ib', '⚙', () => openConfig(), 'Configuració del bloc'), btn('ib', '⌂', () => { S = null; localStorage.removeItem('r9_last'); render(); }, 'Sessions'));
   app.append(top); renderSync();
   // bloc
   const bk = h('div', 'blk'); bk.id = 'blk'; app.append(bk); renderBlock();
@@ -359,6 +373,13 @@ function renderBlock() {
   if (b.fi == null) { row.append(btn('bt', '0', zeroBlock, 'Posar a zero')); if (b.starts.length) row.append(btn('bt end', '■ Final', finishBlock)); }
   else row.append(btn('bt pri', 'Revisar i desar', () => openReview(b)));
   bk.append(row);
+  if (bActive(b)) {
+    const rb2 = h('div', 'clkB'), tg = h('span', 'tagB', 'B · ' + (b.mode === 'cicle' ? 'S/' + fmtS(b.crB.iv) : 'manual'));
+    const bb = h('span', 'bigB', '0:00,0'); bb.id = 'bigB'; const nb = h('span', 'nb'); nb.id = 'nextB';
+    rb2.append(tg, bb, nb);
+    if (b.fi == null && (!b.crB.starts.length || b.mode === 'manual')) rb2.append(btn('bt goB', '▶ INICI B', startB));
+    bk.append(rb2);
+  }
   updClock();
 }
 function updClock() {
@@ -375,6 +396,47 @@ function updClock() {
   if (b.fi != null) nd.textContent = 'acabat';
   else if (b.mode === 'cicle') nd.textContent = i + 1 < b.n ? 'propera en ' + fmtS(b.starts[0] + (i + 1) * b.iv - now + 999) : 'última';
   else nd.textContent = '';
+  const bB = $('#bigB'), nB = $('#nextB');
+  if (bB && b.crB) {
+    const B = b.crB;
+    if (!B.starts.length) { bB.textContent = '0:00,0'; nB.textContent = 'prem ▶ INICI B quan surtin'; }
+    else {
+      const jB = b.mode === 'cicle' ? Math.floor((end - B.starts[0]) / B.iv) : B.starts.length - 1;
+      const sB = b.mode === 'cicle' ? B.starts[0] + jB * B.iv : B.starts[jB];
+      bB.textContent = fmt(end - sB, 1);
+      nB.textContent = b.fi != null ? 'acabat' : b.mode === 'cicle' ? 'propera en ' + fmtS(B.starts[0] + (jB + 1) * B.iv - now + 999) : 'sortida ' + (jB + 1);
+    }
+  }
+}
+/** hi ha algú ara al crono B? */
+function bActive(b) { return !!(b && b.crB && activeKs().some(k => curCrono(b, k) === 'B')); }
+function curCrono(b, k) { const l = (b.grp && b.grp[k]) || []; return l.length ? l[l.length - 1].c : 'A'; }
+function startB() {
+  const b = curB(); if (!b || !b.crB || b.fi != null) return;
+  const now = NOW(), B = b.crB;
+  if (B.starts.length && b.mode !== 'manual') return;
+  if (B.starts.length && now - B.starts[B.starts.length - 1] < 1500) return;
+  B.starts.push(now); UNDO.push({ t: 'startB', b: b.id }); audio(); sndGo(); saveState(); render();
+}
+/** passa un nedador al crono c ('A' o 'B') a partir de la seva repetició següent */
+function moveCrono(b, k, c, iv) {
+  const now = NOW();
+  if (c === 'B' && !b.crB) b.crB = { iv: iv || b.iv + 15000, starts: [] };
+  const r = res(b, k, now);
+  const g = r.reps.findIndex(x => !x.taps.length && x.depT == null && (x.plan == null || x.plan > now) && x.estat !== 'nosurt' && x.estat !== 'ret');
+  if (g < 0) { msg('Ja no li queden repeticions'); return false; }
+  const C = c === 'B' ? b.crB : b;
+  let j0 = 0;
+  if (C.starts.length) j0 = b.mode === 'cicle' ? Math.max(0, Math.ceil((now - C.starts[0]) / C.iv)) : C.starts.length;
+  if (c === 'A' && !(b.grp && b.grp[k] && b.grp[k].length)) return false;
+  b.grp = b.grp || {}; ensureOffs(b);
+  const prev = JSON.parse(JSON.stringify(b.grp[k] || [])), prevOffs = JSON.parse(JSON.stringify(b.offs[k] || []));
+  const pos = c === 'B' ? activeKs().filter(x => x !== k && curCrono(b, x) === 'B').length : -1;
+  b.grp[k] = (b.grp[k] || []).filter(e => e.from < g); b.grp[k].push({ from: g, c: c, j0: j0 });
+  const ms = c === 'B' ? pos * (b.gap || 0) * 1000 : defaultOff(b, k);
+  b.offs[k] = (b.offs[k] || []).filter(e => e.from < g); b.offs[k].push({ from: g, ms: ms });
+  UNDO.push({ t: 'grp', b: b.id, k: k, prev: prev, prevOffs: prevOffs });
+  saveState(); msg(nm(k) + ' → crono ' + c + ' des de la rep ' + (g + 1)); return true;
 }
 let tileEls = {};
 function buildTiles() {
@@ -421,7 +483,7 @@ function renderTiles() {
     const off = E9.offAt(b, k, 1e9) || (b.offs ? 0 : defaultOff(b, k));
     T.off.textContent = b.lanes && b.lanes[k] != null ? 'carril ' + b.lanes[k] : (off ? '+' + sec(off) : '0');
     T.cnt.textContent = r.arrivals + '/' + r.reps.length;
-    T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind);
+    T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind) + (bActive(b) ? (curCrono(b, k) === 'B' ? ' cB' : ' cA') : '');
     let txt = '', ic = '';
     if (l.kind === 'run') { txt = fmt(l.ms); ic = ICON.run; if (l.parc) txt += ' P' + l.parc; }
     else if (l.kind === 'wait') { txt = fmt(l.ms, l.cd ? 1 : 0); ic = ICON.wait; }
@@ -447,6 +509,66 @@ function nextInfo() {
   const b = curB();
   if (!b || b.saved) w.append(btn('ib', '▶', () => { loadNext(); render(); }, 'Carregar el següent'));
   return w;
+}
+
+/* ---------------- resum i gràfiques de la sessió ---------------- */
+function spark(ts, mean, labels) {
+  // columnes: més lent = més alt; línia discontínua = mitjana
+  const W = 300, H = 74, n = ts.length, v = ts.filter(x => x != null);
+  const lo = Math.min(...v) * 0.97, hi = Math.max(...v) * 1.01, bw = W / n;
+  const y = t => H - 14 - (t - lo) / Math.max(1, hi - lo) * (H - 20);
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="Temps per repetició">';
+  ts.forEach((t, i) => {
+    const x = i * bw + bw * 0.15, w = bw * 0.7;
+    if (t == null) { g += '<rect x="' + x + '" y="' + (H - 18) + '" width="' + w + '" height="4" fill="#475569"/>'; }
+    else g += '<rect x="' + x + '" y="' + y(t) + '" width="' + w + '" height="' + (H - 14 - y(t)) + '" rx="2" fill="' + (labels && labels[i] === 'B' ? '#f97316' : '#3b82f6') + '"><title>' + (i + 1) + ': ' + fmt(t) + '</title></rect>';
+    if (n <= 20) g += '<text x="' + (x + w / 2) + '" y="' + (H - 2) + '" font-size="9" fill="#a5b4c8" text-anchor="middle">' + (i + 1) + '</text>';
+  });
+  if (mean != null) g += '<line x1="0" x2="' + W + '" y1="' + y(mean) + '" y2="' + y(mean) + '" stroke="#f1f5f9" stroke-width="1.2" stroke-dasharray="4 3"/>';
+  return g + '</svg>';
+}
+function openStats() {
+  sheet((c, close) => {
+    c.append(h('h2', null, '📊 ' + S.nom), h('p', 'hint', 'Columnes: temps de cada repetició (més alta = més lenta). Línia discontínua: mitjana. En taronja, repeticions al crono B. Només compten els temps vàlids.'));
+    const tot = {};
+    const bl = S.blocks.filter(b => b.starts.length);
+    if (!bl.length) c.append(h('p', 'hint', 'Encara no hi ha cap bloc fet.'));
+    bl.forEach(b => {
+      const box = h('div', 'st');
+      box.append(h('b', null, b.nom + (b.saved ? '' : ' · no desat')), h('small', null, modeTxt(b)));
+      const ks = [].concat(...laneOrder(b)).concat(S.presents.filter(k => S.stop && S.stop[k] != null && !(b.ks && b.ks.indexOf(k) < 0))).filter((k, i, a) => a.indexOf(k) === i);
+      ks.forEach(k => {
+        const r = res(b, k), reps = r.reps.filter(x => x.plan != null || x.taps.length);
+        const ts = reps.map(x => x.estat === 'ok' ? x.t : null), v = ts.filter(x => x != null);
+        const swum = r.reps.filter(x => ['ok', 'dubtos', 'ned'].indexOf(x.estat) >= 0).length * b.m;
+        tot[k] = (tot[k] || 0) + swum;
+        if (!reps.length) return;
+        const d = h('div', 'sw'); d.append(h('b', null, nm(k)));
+        if (!v.length) { d.append(h('small', null, 'sense temps vàlids')); box.append(d); return; }
+        const mean = v.reduce((a, x) => a + x, 0) / v.length;
+        const sd = Math.sqrt(v.reduce((a, x) => a + (x - mean) * (x - mean), 0) / v.length);
+        let info;
+        if (v.length === 1) info = fmt(v[0]) + (reps[0].parcs.length ? ' · parcials ' + reps[0].parcs.map(p => fmt(p.acc)).join(' · ') : '');
+        else {
+          info = 'mitjana ' + fmt(mean) + ' · millor ' + fmt(Math.min(...v)) + ' · pitjor ' + fmt(Math.max(...v)) + ' · variació ' + (sd / mean * 100).toFixed(1).replace('.', ',') + ' %';
+          const f = ts.find(x => x != null), l = [...ts].reverse().find(x => x != null), dl = l - f;
+          info += ' · 1a→última ' + (dl >= 0 ? '+' : '−') + (Math.abs(dl) / 1000).toFixed(1).replace('.', ',') + ' s';
+          const des = reps.filter(x => x.des != null && x.estat === 'ok').map(x => x.des);
+          if (des.length) info += ' · descans mitjà ' + Math.round(des.reduce((a, x) => a + x, 0) / des.length / 1000) + '″';
+        }
+        if (v.length > 1) { const sv = h('div'); sv.innerHTML = spark(ts, mean, reps.map(x => E9.cronoAt(b, k, x.i))); d.append(sv); }
+        d.append(h('small', null, info)); box.append(d);
+      });
+      c.append(box);
+    });
+    const ks = Object.keys(tot).filter(k => tot[k] > 0);
+    if (ks.length) {
+      const box = h('div', 'st'); box.append(h('b', null, 'Metres registrats a la sessió'));
+      box.append(h('small', null, ks.map(k => nm(k) + ' ' + tot[k] + ' m').join(' · ')));
+      c.append(box);
+    }
+    c.append(btn('bt', 'Tancar', close));
+  });
 }
 
 /* ---------------- fulls (sheets) ---------------- */
@@ -549,6 +671,15 @@ function openFitxa(k) {
         if (b.starts.length && b.fi == null) c.append(btn('bt', b.nosurt[k] && b.nosurt[k][0] ? 'Sí que neda' : 'No neda (baixa)', () => { b.nosurt[k] = b.nosurt[k] || {}; b.nosurt[k][0] = !b.nosurt[k][0]; saveState(); close(); }));
         c.append(btn('bt', 'Tancar', close)); return;
       }
+      if (b && (b.mode === 'cicle' || b.mode === 'manual') && b.fi == null) {
+        c.append(h('h3', null, 'CRONO'));
+        const cc = curCrono(b, k), w2 = h('div', 'chips');
+        if (cc === 'B') w2.append(btn('chip', '← Tornar al crono A' + (b.mode === 'cicle' ? ' (S/' + fmtS(b.iv) + ')' : ''), () => { if (moveCrono(b, k, 'A')) close(); }));
+        else if (b.crB) w2.append(btn('chip', '→ Crono B' + (b.mode === 'cicle' ? ' (S/' + fmtS(b.crB.iv) + ')' : ''), () => { if (moveCrono(b, k, 'B')) close(); }));
+        else if (b.mode === 'cicle') [5, 10, 15, 20, 30].forEach(d => w2.append(btn('chip', '→ B S/' + fmtS(b.iv + d * 1000), () => { if (moveCrono(b, k, 'B', b.iv + d * 1000)) close(); })));
+        else w2.append(btn('chip', '→ Crono B', () => { if (moveCrono(b, k, 'B')) close(); }));
+        c.append(w2, h('p', 'hint', 'Canvia a partir de la seva repetició següent. El B té el seu ▶ INICI i els seus avisos.'));
+      }
       c.append(h('h3', null, 'AJUSTS'));
       const det = !!(S.det && S.det[k]);
       const w = h('div', 'chips');
@@ -607,7 +738,7 @@ function openReview(b) {
         const r = res(b, k), tr = h('tr'); tr.append(h('td', null, nm(k)));
         r.reps.forEach(x => {
           const td = h('td', 'c');
-          if (x.estat === 'ok') td.textContent = fmt(x.t).replace(/^0:/, '');
+          if (x.estat === 'ok') td.textContent = fmt(x.t).replace(/^0:/, '') + (E9.cronoAt(b, k, x.i) === 'B' ? ' ᴮ' : '');
           else if (x.estat === 'dubtos') { td.textContent = fmt(x.t).replace(/^0:/, '') + ' !'; td.className = 'c bad'; }
           else if (x.estat === 'ned') { td.textContent = 'nedada'; td.className = 'c no'; }
           else if (x.estat === 'sense') { td.textContent = '? s/t'; td.className = 'c dub'; }
@@ -676,8 +807,8 @@ function saveBlock(b) {
       if (x.plan == null && !x.taps.length && x.estat === 'pend') return;
       const ok = x.estat === 'ok';
       rows.push({ data: S.data, ses: S.nom, nom: nm(k), bloc: b.nom, volta: b.volta || '', rep: x.i + 1,
-        m: (ok || x.estat === 'dubtos' || x.estat === 'ned') ? b.m : 0, iv: b.mode === 'cicle' ? b.iv / 1000 : (b.mode === 'descans' ? 'D/' + b.rest / 1000 : ''),
-        off: (x.depT != null ? Math.round((x.depT - (E9.repStart(b, x.i) || x.depT)) / 100) / 10 : E9.offAt(b, k, x.i) / 1000), dtap: x.depT != null,
+        m: (ok || x.estat === 'dubtos' || x.estat === 'ned') ? b.m : 0, iv: (E9.cronoAt(b, k, x.i) === 'B' ? 'B ' : '') + (b.mode === 'cicle' ? (E9.cronoAt(b, k, x.i) === 'B' ? b.crB.iv : b.iv) / 1000 : (b.mode === 'descans' ? 'D/' + b.rest / 1000 : '')),
+        off: (x.depT != null ? Math.round((x.depT - (E9.planBase(b, k, x.i) || x.depT)) / 100) / 10 : E9.offAt(b, k, x.i) / 1000), dtap: x.depT != null,
         parc: ok ? x.parcs.map(p => Math.round(p.acc / 10) / 100) : [], t: ok ? Math.round(x.t / 10) / 100 : null,
         des: ok && x.des != null ? Math.round(x.des / 10) / 100 : null,
         estat: { ok: 'vàlid', dubtos: 'dubtós', sense: 'dubtós (sense temps)', ned: 'nedada sense temps', nosurt: 'no surt', ret: 'retirat', pend: 'pendent' }[x.estat] });
