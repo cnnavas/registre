@@ -58,6 +58,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
 .bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
 .top .chips{flex-wrap:nowrap}.top .chips .chip{padding:0 10px;white-space:nowrap}.crbig>.bt{flex:0 0 auto;height:46px}
+.crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
+.crnum.lapmode{color:#fde68a}
+.top .t{min-width:0;overflow:hidden}.top .chips .chip{padding:0 8px;font-size:14px;min-height:40px}.top .ib{min-width:40px;padding:0 8px}
 .crmain{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .crmini{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:6px 6px 6px 10px;border:1px solid transparent}
 .crmini.on{border-color:var(--ok)}
@@ -129,7 +132,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.5';
+const APP_VER = '9.6';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -329,8 +332,19 @@ let WHISTLE = SOUND.go;
 function playS(kind) { const d = SOUND[kind]; if (!d || !SND.on) return false; try { if (!sEl[kind]) sEl[kind] = new Audio(d); const a = sEl[kind]; a.currentTime = 0; a.volume = [0, .3, .7, 1][SND.vol || 2]; a.play(); return true; } catch (e) { return false; } }
 function setSound(kind, data) { SOUND[kind] = data; sEl[kind] = null; if (kind === 'go') WHISTLE = data; try { if (data) localStorage.setItem(SKEY[kind], data); else localStorage.removeItem(SKEY[kind]); } catch (e) { msg('So massa llarg per desar-lo'); } }
 function sndTick() { buzz(40); tone(2400, .12, .9); }
-function sndPrep() { buzz(60); if (!playS('prep')) tone(2400, .12, .9); }
-function sndGo() { buzz([120, 60, 120]); if (playS('go')) return; tone(2900, .5, 1); setTimeout(() => tone(2900, .35, 1), 180); }
+/** xiulet fet per l'app: to agut amb el trèmol de la bola del xiulet */
+function whistle(d, v) {
+  const a = audio(); if (!a || !SND.on) return;
+  const t0 = a.currentTime, vol = (v || 1) * [0, .25, .6, 1][SND.vol || 2];
+  const o = a.createOscillator(), o2 = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), g = a.createGain();
+  o.type = 'sine'; o.frequency.value = 3150; o2.type = 'sine'; o2.frequency.value = 3190;
+  lfo.frequency.value = 38; lg.gain.value = 180; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * 0.5, t0 + 0.03); g.gain.setValueAtTime(vol * 0.5, t0 + d - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g); o2.connect(g); g.connect(a.destination);
+  [o, o2, lfo].forEach(x => { x.start(t0); x.stop(t0 + d + 0.02); });
+}
+function sndPrep() { buzz(60); if (playS('prep')) return; if (SND.wh) { whistle(0.18); setTimeout(() => whistle(0.18), 260); } else tone(2400, .12, .9); }
+function sndGo() { buzz([120, 60, 120]); if (playS('go')) return; if (SND.wh) { whistle(0.8); return; } tone(2900, .5, 1); setTimeout(() => tone(2900, .35, 1), 180); }
 const fired = {};
 /** sortides previstes dels pròxims 20 s (una per onada: desfasaments iguals es fusionen) */
 function upcomingDeps(now) {
@@ -661,6 +675,8 @@ function openConfig() {
 }
 /** gravar o triar els sons propis: «preparats» (avís) i «sortida» */
 function soundPanel(c, draw) {
+  c.append(h('h3', null, 'SO DE L\'APP (SI NO N\'HAS GRAVAT CAP)'));
+  c.append(chips([[false, 'To agut'], [true, 'Xiulet de l\'app']], !!SND.wh, v => { SND.wh = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); audio(); sndPrep(); setTimeout(sndGo, 700); draw(); }));
   [['prep', '«Preparats» (avís abans de sortir)'], ['go', 'Sortida (i final del descans)']].forEach(([k, t]) => {
     c.append(h('h3', null, t.toUpperCase()));
     const r = h('div', 'row');
@@ -1223,8 +1239,10 @@ function renderCrono(app) {
   if (CR.c.length > 1) hl.append(btn('ib x', '✕', () => crDel(c), 'Treure ' + c.l));
   hl.append(btn('chip', crLabel(c) + ' ✎', () => crName(c)));
   hd.append(hl, h('span', null, c.start ? dayTxt(c.start) + ' · ' + hhmm(c.start) : ''));
-  const big = h('div', 'crnum', fmt(crEl(c, now))), lap = h('div', 'crlap', '');
-  k.append(hd, big, lap);
+  const big = h('div', 'crnum', ''), lap = h('div', 'crlap', '');
+  big.title = 'Toca per canviar entre temps total i volta'; big.onclick = () => { CR.mode = CR.mode === 'L' ? 'T' : 'L'; crSave(); buzz(10); renderCrono(); };
+  const md = h('div', 'crmode'); ['T', 'L'].forEach(m => { const b = btn('chip sm', m === 'T' ? 'Total' : 'Volta (LAP)', () => { CR.mode = m; crSave(); renderCrono(); }); b.setAttribute('aria-pressed', String((CR.mode || 'T') === m)); md.append(b); });
+  k.append(hd, md, big, lap);
   const body = h('div', 'crbody');
   const lw = h('div', 'lapw'); if (c.laps.length) lw.append(lapTable(c.laps, null)); else lw.append(h('p', 'hint', c.run ? 'Prem ⚑ a cada parcial.' : 'Prem ▶ per començar. Després el botó gran marca els parcials (⚑). Per posar a zero, mantén premut ↺.'));
   const col = h('div', 'crcol');
@@ -1233,7 +1251,7 @@ function renderCrono(app) {
   col.append(crMain(c, 'rb main'));
   body.append(lw, col); k.append(body); main.append(k);
   main.append(btn('bt addc', '＋ Crono', crAdd));
-  crEls.push({ c: c, big: big, lap: lap }); wake();
+  crEls.push({ c: c, big: big, lap: lap }); crPaint(now); wake();
 }
 function openRecs() {
   sheet((x, close) => {
@@ -1266,6 +1284,18 @@ function tmLeft(now) { const T = CR.tm; if (T.end) return Math.max(0, T.end - no
 function tmStart(ms) { const T = CR.tm; audio(); if (ms) { T.dur = ms; T.last = ms; T.rem = null; } const left = T.rem != null ? T.rem : T.dur; T.end = NOW() + left; T.rem = null; T.fired = {}; buzz(20); crSave(); renderCrono(); }
 function tmPause() { const T = CR.tm; if (!T.end) return; T.rem = Math.max(0, T.end - NOW()); T.end = null; crSave(); renderCrono(); }
 function tmReset() { const T = CR.tm; T.end = null; T.rem = null; crSave(); renderCrono(); }
+/** pinta els números: en mode Volta (LAP) el gran és la volta en curs, com al Finis */
+function crPaint(now) {
+  now = now || NOW(); const L = CR.mode === 'L';
+  crEls.forEach(x => {
+    const c = x.c, t = crEl(c, now), last = c.laps.length ? c.laps[c.laps.length - 1] : 0, cur = t - last;
+    if (x.lap) {
+      x.big.textContent = L ? 'L ' + fmt(cur) : fmt(t);
+      x.big.classList.toggle('lapmode', L);
+      x.lap.textContent = L ? 'total ' + fmt(t) + (c.laps.length ? ' · volta ' + (c.laps.length + 1) : '') : (c.laps.length ? 'volta ' + (c.laps.length + 1) + ': ' + fmt(cur) : '');
+    } else x.big.textContent = L ? 'L ' + fmt(cur) : fmt(t);
+  });
+}
 function renderTimer(main) {
   const T = CR.tm, k = h('div', 'crbig');
   const big = h('div', 'crnum tmnum', fmtCd(tmLeft(NOW()))); big.id = 'tmnum';
@@ -1282,12 +1312,12 @@ function tmTick() {
   const T = CR.tm; if (!T.end) return;
   const now = NOW(), left = T.end - now; T.fired = T.fired || {};
   [3, 2, 1].forEach(s => { if (left <= s * 1000 && left > (s - 1) * 1000 && !T.fired[s]) { T.fired[s] = 1; if (s === 3) sndPrep(); else if (!SOUND.prep) sndTick(); } });
-  if (left <= 0) { T.end = null; T.rem = null; T.fired = {}; crSave(); buzz(800); if (!playS('go')) tone(2600, 1.1, 1); if (CRONO) { renderCrono(); msg('⏳ Descans acabat', 2500); } }
+  if (left <= 0) { T.end = null; T.rem = null; T.fired = {}; crSave(); buzz(800); if (!playS('go')) { if (SND.wh) whistle(1.0); else tone(2600, 1.1, 1); } if (CRONO) { renderCrono(); msg('⏳ Descans acabat', 2500); } }
 }
 setInterval(() => {
   tmTick();
   if (!CRONO) return; const now = NOW();
-  crEls.forEach(x => { x.big.textContent = fmt(crEl(x.c, now)); if (x.lap) x.lap.textContent = x.c.laps.length ? 'volta ' + (x.c.laps.length + 1) + ': ' + fmt(crEl(x.c, now) - x.c.laps[x.c.laps.length - 1]) : ''; });
+  crPaint(now);
   const tn = $('#tmnum'); if (tn) tn.textContent = fmtCd(tmLeft(now));
 }, 50);
 
