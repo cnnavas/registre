@@ -85,7 +85,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.1';
+const APP_VER = '9.2';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -137,6 +137,8 @@ async function flush() {
         const st = x.sid === (S && S.id) ? S : JSON.parse(localStorage.getItem('r9_s_' + x.sid) || 'null');
         if (st) await api('state9', st.id, st.nom, st.data, st.presents, JSON.stringify(slim(st)));
         QUEUE.shift();
+      } else if (x.kind === 'close') {
+        await api('close9', x.sid); QUEUE.shift();
       } else if (x.kind === 'res') {
         await api('res9', x.sid, x.bid, x.rows); QUEUE.shift();
       } else QUEUE.shift();
@@ -312,6 +314,7 @@ function flash(k) { const t = document.querySelector('.tile[data-k="' + k + '"]'
 function render() {
   const app = $('#app'); app.replaceChildren();
   if (!CFG) return renderCfg(app);
+  if (CRONO) return renderCrono(app);
   if (!S) return renderHome(app);
   wake();
   const b = curB();
@@ -461,6 +464,13 @@ function openConfig() {
     const draw = () => {
       c.replaceChildren();
       c.append(h('h2', null, '⚙ ' + (b ? b.nom : 'Sessió')));
+      if (b && b.comp) {
+        c.append(h('h3', null, 'TOCS A CADA NEDADOR'));
+        c.append(chips([[0, 'Només arribada'], [25, 'c/25'], [50, 'c/50'], [100, 'c/100']], b.parc, v => { b.parc = v; draw(); }));
+        c.append(h('p', 'hint', 'A cada nedador: toca el seu nom a cada parcial i a l\'arribada. Si en una sèrie hi ha més d\'un nedador del club, cadascú té els seus parcials.'));
+        c.append(btn('bt pri', 'Fet', () => { saveState(); close(); }));
+        return;
+      }
       if (b) {
         const running = b.starts.length > 0;
         c.append(h('h3', null, 'SORTIDA'));
@@ -512,12 +522,14 @@ function openFitxa(k) {
       if (b) {
         const r = res(b, k);
         c.append(h('p', 'hint', b.nom + ' · ' + modeTxt(b)));
+        if (!b.comp) {
         c.append(h('h3', null, 'DESFASAMENT DE SORTIDA'));
         const cur = E9.offAt(b, k, 1e9) || (b.offs ? 0 : defaultOff(b, k));
         let scope = c._scope || 'last';
         c.append(chips([0, 5, 10, 15, 20].map(v => [v * 1000, v ? '+' + v : '0']), cur, v => setOff(b, k, v, scope, r)));
         const sc = chips([['last', 'Última rep i següents'], ['one', 'Només l\'última'], ['all', 'Tot el bloc']], scope, v => { c._scope = v; draw(); });
         c.append(sc, h('p', 'hint', 'Els temps es recalculen al moment. La casella es mou al seu lloc en acabar la repetició.'));
+        }
         // taula de repeticions
         const tb = h('table', 'rv'), hr = h('tr');
         ['Rep', 'Temps', 'Parcials', 'Descans'].forEach(x => hr.append(h('th', null, x))); tb.append(hr);
@@ -532,6 +544,10 @@ function openFitxa(k) {
           tb.append(tr);
         });
         c.append(tb);
+      }
+      if (b && b.comp) {
+        if (b.starts.length && b.fi == null) c.append(btn('bt', b.nosurt[k] && b.nosurt[k][0] ? 'Sí que neda' : 'No neda (baixa)', () => { b.nosurt[k] = b.nosurt[k] || {}; b.nosurt[k][0] = !b.nosurt[k][0]; saveState(); close(); }));
+        c.append(btn('bt', 'Tancar', close)); return;
       }
       c.append(h('h3', null, 'AJUSTS'));
       const det = !!(S.det && S.det[k]);
@@ -624,11 +640,17 @@ function openReview(b) {
       });
       const r = h('div', 'row');
       r.append(btn('bt', 'Tornar al bloc', () => { b.fi = null; saveState(); close(); }));
+      r.append(btn('bt end', 'Descartar', () => { if (!confirm('Esborrar tots els tocs d\'aquest bloc sense desar-lo?')) return; discardBlock(b); close(); }));
       r.append(btn('bt pri', 'Desar el bloc', () => { saveBlock(b); close(); }));
       c.append(r, h('p', 'hint', 'Els dubtosos sense resposta queden fora dels temps.'));
     };
     draw();
   });
+}
+function discardBlock(b) {
+  S.taps.filter(t => t.b === b.id && !t.del).forEach(t => { t.del = true; qTap(t); });
+  b.starts = []; b.fi = null; b.man = {}; b.nosurt = {}; b.ret = {}; b.saved = false; UNDO = [];
+  saveState(); msg('Bloc descartat: el pots tornar a fer');
 }
 function mark(b, k, i, v) { b.man[k] = b.man[k] || {}; b.man[k][i] = v; saveState(); }
 function cellMenu(b, k, x, redraw) {
@@ -738,6 +760,7 @@ async function renderHome(app) {
   const w = h('div', 'home'); app.append(w);
   const top = h('div', 'top'), tt = h('div', 't'); tt.append(h('b', null, 'Registre CN Navàs'), h('span', null, 'versió ' + APP_VER)); top.append(tt, btn('ib', '↻', () => location.reload(), 'Actualitzar l\'app')); w.append(top);
   const nr = h('div', 'row'); nr.append(btn('bt go', '＋ Nova sessió', () => newSession()), btn('bt pri', '🏁 Competició', () => newComp())); w.append(nr);
+  w.append(btn('bt', '⏱ Cronòmetres A · B · C', () => { CRONO = true; render(); }));
   const L = h('div', 'list'); w.append(h('h3', null, 'SESSIONS'), L);
   const local = Object.keys(localStorage).filter(x => x.startsWith('r9_s_')).map(x => { try { return JSON.parse(localStorage.getItem(x)); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => (b.created || 0) - (a.created || 0));
   local.slice(0, 12).forEach(s => L.append(sesItem(s.id, s.nom, s.data, true)));
@@ -747,7 +770,15 @@ async function renderHome(app) {
   } catch (e) { w.append(h('p', 'hint', 'Sense connexió amb el servidor (' + e.message + '). Pots treballar igualment: es desarà quan hi hagi xarxa.')); }
 }
 function sesItem(id, nom, data, local) {
-  const x = btn('li', null, () => openSession(id)); const t = h('div', 't'); t.append(h('b', null, nom), h('small', null, ' ' + data + (local ? '' : ' · al servidor'))); x.append(t); return x;
+  const x = h('div', 'li'), t = btn('t', null, () => openSession(id)); t.style.cssText = 'background:none;border:0;text-align:left;padding:0';
+  t.append(h('b', null, nom), h('small', null, ' ' + data + (local ? '' : ' · al servidor')));
+  x.append(t, btn('ib', '🗑', () => delSession(id, nom), 'Esborrar la sessió')); return x;
+}
+function delSession(id, nom) {
+  if (!confirm('Esborrar la sessió «' + nom + '»? Desapareix de la llista. Els blocs que ja havies desat es queden al full de dades.')) return;
+  localStorage.removeItem('r9_s_' + id); if (localStorage.getItem('r9_last') === id) localStorage.removeItem('r9_last');
+  QUEUE = QUEUE.filter(x => !(x.sid === id && (x.kind === 'tap' || x.kind === 'state'))); QUEUE.push({ kind: 'close', sid: id }); qSave(); flush();
+  msg('Sessió esborrada'); render();
 }
 async function openSession(id) {
   const loc = localStorage.getItem('r9_s_' + id);
@@ -901,6 +932,67 @@ async function openCompare() {
     c.append(h('p', 'hint', 'Una diferència positiva vol dir que el teu temps és més llarg que l\'oficial. En vermell, més de 0,3 s.'), btn('bt', 'Tancar', close));
   });
 }
+
+/* ---------------- cronòmetres lliures A, B, C ---------------- */
+let CRONO = false;
+let CR = null; try { CR = JSON.parse(localStorage.getItem('r9_cr') || 'null'); } catch (e) {}
+if (!CR) CR = { c: ['A', 'B', 'C'].map(l => ({ l: l, nom: '', t0: null, acc: 0, laps: [], run: false })), hist: [] };
+const crSave = () => localStorage.setItem('r9_cr', JSON.stringify(CR));
+const crEl = (c, now) => c.run ? c.acc + (now - c.t0) : c.acc;
+const crTs = e => NOW() - Math.max(0, Math.min(500, performance.now() - e.timeStamp));
+function pbtn(cls, txt, fn) { const b = btn(cls, txt); b.addEventListener('pointerdown', e => { e.preventDefault(); fn(crTs(e)); }); b.onclick = null; return b; }
+function crToggle(c, ts) { if (c.run) { c.acc += ts - c.t0; c.run = false; } else { c.t0 = ts; c.run = true; } buzz(25); crSave(); renderCrono(); }
+function crLap(c, ts) { if (!c.run) return; c.laps.push(crEl(c, ts)); buzz(15); crSave(); renderCrono(); }
+function crStore(c) {
+  const t = crEl(c, NOW()); if (t <= 0) return;
+  if (c.run) { c.acc = t; c.run = false; }
+  const d = new Date(), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const r = { id: 'CR' + uid(), l: c.l, nom: c.nom || ('Crono ' + c.l), t: t, laps: c.laps.slice(), when: Date.now(), data: ds };
+  CR.hist.unshift(r); CR.hist = CR.hist.slice(0, 60);
+  QUEUE.push({ kind: 'res', sid: 'CRONO-' + ds, bid: r.id, rows: [{ data: ds, ses: 'Cronòmetre lliure', nom: r.nom, bloc: 'Crono ' + c.l + ' · ' + d.toTimeString().slice(0, 5), volta: '', rep: 1, m: '', iv: '', off: 0, dtap: false,
+    parc: r.laps.map(x => Math.round(x / 10) / 100), t: Math.round(t / 10) / 100, des: null, estat: 'vàlid' }] }); qSave(); flush();
+  c.acc = 0; c.laps = []; c.t0 = null; crSave(); msg('Desat: ' + r.nom + ' ' + fmt(t)); renderCrono();
+}
+function crZero(c) { if (crEl(c, NOW()) > 0 && !confirm('Posar el crono ' + c.l + ' a zero sense desar?')) return; c.acc = 0; c.laps = []; c.run = false; c.t0 = null; crSave(); renderCrono(); }
+function crName(c) {
+  sheet((x, close) => {
+    x.append(h('h2', null, 'Crono ' + c.l + ': qui neda?'));
+    const w = h('div', 'chips'); R.forEach(r => w.append(btn('chip', r.s, () => { c.nom = r.s; crSave(); close(); }))); x.append(w);
+    const i = h('input', 'in'); i.placeholder = 'O escriu un nom (p. ex. un nedador d\'un altre club)'; i.value = c.nom; x.append(i);
+    x.append(btn('bt go', 'Fet', () => { c.nom = i.value.trim(); crSave(); close(); }), btn('bt', 'Sense nom', () => { c.nom = ''; crSave(); close(); }));
+  });
+}
+let crEls = [];
+function renderCrono(app) {
+  app = app || $('#app'); if (!CRONO) return; app.replaceChildren(); crEls = [];
+  const top = h('div', 'top'), tt = h('div', 't'); tt.append(h('b', null, '⏱ Cronòmetres'), h('span', null, 'Toca el nom per dir qui neda'));
+  const sy = h('span', 'sync'); sy.id = 'sync';
+  top.append(tt, sy, btn('ib', '⌂', () => { CRONO = false; render(); }, 'Inici')); app.append(top); renderSync();
+  const g = h('div', 'home');
+  CR.c.forEach(c => {
+    const k = h('div', 'blk'), hd = h('div', 'bh');
+    const nb = btn('chip', c.l + ' · ' + (c.nom || 'sense nom') + ' ✎', () => crName(c)); hd.append(nb, h('span', null, c.laps.length ? c.laps.length + ' parcials' : ''));
+    const big = h('div', 'big', fmt(crEl(c, NOW()))); big.style.cssText = 'font-size:40px;font-weight:800;font-variant-numeric:tabular-nums';
+    const lp = h('div', 'hint', c.laps.map((x, i) => fmt(x) + (i ? ' (' + fmt(x - c.laps[i - 1]) + ')' : '')).join(' · '));
+    const r = h('div', 'row');
+    r.append(pbtn('bt ' + (c.run ? 'end' : 'go'), c.run ? '■ Para' : (crEl(c, NOW()) ? '▶ Continua' : '▶ Inicia'), ts => crToggle(c, ts)), pbtn('bt', 'Parcial', ts => crLap(c, ts)));
+    const r2 = h('div', 'row'); r2.append(btn('bt pri', 'Desar', () => crStore(c)), btn('bt', '0', () => crZero(c)));
+    k.append(hd, big, lp, r, r2); g.append(k); crEls.push({ c: c, big: big });
+  });
+  if (CR.hist.length) {
+    g.append(h('h3', null, 'DESATS (també van al full de dades)'));
+    const L = h('div', 'list');
+    CR.hist.slice(0, 20).forEach(r => {
+      const x = h('div', 'li'), t = h('div', 't');
+      t.append(h('b', null, r.nom + ' · ' + fmt(r.t)), h('small', null, ' ' + new Date(r.when).toTimeString().slice(0, 5) + (r.laps.length ? ' · ' + r.laps.map(fmt).join(' · ') : '')));
+      x.append(t, btn('ib', '🗑', () => { if (!confirm('Esborrar aquest registre?')) return; CR.hist = CR.hist.filter(y => y !== r); QUEUE.push({ kind: 'res', sid: 'CRONO-' + r.data, bid: r.id, rows: [] }); qSave(); flush(); crSave(); renderCrono(); }, 'Esborrar'));
+      L.append(x);
+    });
+    g.append(L);
+  }
+  app.append(g); wake();
+}
+setInterval(() => { if (CRONO) { const now = NOW(); crEls.forEach(x => { x.big.textContent = fmt(crEl(x.c, now)); }); } }, 50);
 
 /* ---------------- arrencada ---------------- */
 (function boot() {
