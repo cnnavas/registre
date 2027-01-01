@@ -58,6 +58,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
 .bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
 .top .chips{flex-wrap:nowrap}.top .chips .chip{padding:0 10px;white-space:nowrap}.crbig>.bt{flex:0 0 auto;height:46px}
+.bti{background:none;border:0;padding:0;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.big.neg{color:#fde68a}
+.info{background:#13223a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:3px}.info b{color:#93c5fd}
+.nx .info{margin-top:6px}
 .pcs{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
 .crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
 .crnum.lapmode{color:#fde68a}
@@ -95,6 +99,8 @@ table.laps td.fast{color:#4ade80;font-weight:700}table.laps td.slow{color:#f8717
 .st{background:#13223a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .st .sw{display:flex;flex-direction:column;gap:2px;border-top:1px solid #23344f;padding-top:6px}
 .st .sw b{font-size:14px}.st .sw small{color:var(--mut);font-size:12px}
+.tile.dep{outline:4px solid #93c5fd;outline-offset:-4px;box-shadow:0 0 0 3px #1d4ed8}
+.tile.late .lt{color:#fde68a;font-weight:700}
 .tile.hit{outline:3px solid #fff;outline-offset:-3px}
 .nx{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid #2a3b55;border-radius:12px;padding:8px 10px}
 .nx .t{flex:1;min-width:0}
@@ -133,7 +139,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.7';
+const APP_VER = '9.9';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -240,6 +246,15 @@ function newBlock(t) {
   if (!b.iv && b.mode === 'cicle') b.mode = b.rest ? 'descans' : 'manual';
   return b;
 }
+/** detalls de la fila del pla per veure'ls a la piscina */
+function itInfo(it) { return { desc: it.desc || '', tx: it.tx || '', mat: it.mat || '', int: it.int || '', obj: it.obj || '', sec: it.sec || '' }; }
+function infoBox(inf, ronda) {
+  const d = h('div', 'info');
+  const line = (k, v) => { if (!v) return; const p = h('div'); p.append(h('b', null, k + ' '), document.createTextNode(v)); d.append(p); };
+  line('', inf.desc); line('Sortida:', inf.tx); line('Material:', inf.mat); line('Zona:', inf.int); line('Objectiu:', inf.obj); if (ronda) line('Aquesta volta:', ronda);
+  if (!d.childNodes.length) d.append(h('span', 'hint', 'Sense més detalls al pla.'));
+  return d;
+}
 function itemToBlock(it, volta, voltes) {
   if (it.comp) return newBlock({ nom: it.nom, n: 1, m: it.m, mode: 'manual', iv: 0, parc: defaultParc(it.m, it.style), gap: 0, dtap: false,
     pid: it.pid, ks: it.ks.slice(), lanes: Object.assign({}, it.lane), offName: Object.assign({}, it.off), comp: { ev: it.ev, serie: it.serie, style: it.style, hour: it.hour } });
@@ -248,7 +263,7 @@ function itemToBlock(it, volta, voltes) {
   if (it.ivs && it.ivs.length > 1 && voltes) iv = volta === voltes ? it.ivs[it.ivs.length - 1] : it.ivs[0];
   const ronda = (it.rondes || []).filter(r => volta >= r.a && volta <= r.b).map(r => r.t).join(' · ');
   return newBlock({ nom: it.nom + (voltes ? ' · volta ' + volta + '/' + voltes : ''), n: it.n, m: it.m, mode: mode, iv: iv, rest: it.rest || 15000,
-    parc: 0, pid: it.pid, volta: volta || 0, voltes: voltes || 0, ronda: ronda, mat: it.mat || '' });
+    parc: 0, pid: it.pid, volta: volta || 0, voltes: voltes || 0, ronda: ronda, mat: it.mat || '', info: itInfo(it) });
 }
 /** cua de blocs a partir del pla: grups «3x» desplegats volta per volta */
 function expandPlan(items) {
@@ -281,13 +296,15 @@ function loadNext() {
 function startRep() {
   const b = curB(); if (!b || b.fi != null) return;
   const now = NOW();
-  if (!b.starts.length) { ensureOffs(b); reorderNow(b); b.starts.push(now); UNDO.push({ t: 'start', b: b.id }); }
+  const pre = b.comp ? 0 : (SND.pre != null ? SND.pre : 5) * 1000, at = now + pre;
+  if (!b.starts.length) { ensureOffs(b); reorderNow(b); b.starts.push(at); UNDO.push({ t: 'start', b: b.id }); }
   else if (b.mode === 'manual') {
     if (b.starts.length >= b.n) { msg('Ja has fet les ' + b.n + ' sortides. Prem ■ Final.'); return; }
     if (now - b.starts[b.starts.length - 1] < 1500) return;
-    b.starts.push(now); UNDO.push({ t: 'start', b: b.id }); reorderNow(b);
+    b.starts.push(at); UNDO.push({ t: 'start', b: b.id }); reorderNow(b);
   } else return;
-  audio(); if (b.comp) buzz(60); else sndGo(); saveState(); render();
+  audio(); if (b.comp) buzz(60); else if (!pre) sndGo(); else { sndPrep(); msg('Preparats… ' + (pre / 1000) + ' s', 1500); }
+  saveState(); render();
 }
 function zeroBlock() {
   const b = curB(); if (!b || !b.starts.length) return;
@@ -416,11 +433,15 @@ function renderBlock() {
     const r = h('div', 'row'); r.append(btn('bt go', nextQ() ? '▶ Carregar el següent' : '＋ Bloc lliure', () => { if (nextQ()) loadNext(); else { S.blocks.push(newBlock({ nom: 'Bloc lliure' })); S.cur = S.blocks.length - 1; } saveState(); render(); }));
     bk.append(r); return;
   }
-  const hd = h('div', 'bh'); hd.append(h('b', null, b.nom), h('span', null, modeTxt(b))); bk.append(hd);
+  const hd = h('div', 'bh'), tb = btn('bti', (S.openInfo ? '▾ ' : '▸ ') + b.nom, () => { S.openInfo = !S.openInfo; render(); }, 'Detalls del bloc');
+  hd.append(tb, h('span', null, modeTxt(b))); bk.append(hd);
+  if (S.openInfo) bk.append(infoBox(b.info || { mat: b.mat }, b.ronda));
   if (b.ronda) bk.append(h('div', 'ronda', b.ronda));
   if (!b.comp && b.m >= 50) {
     const pc = h('div', 'pcs'); pc.append(h('span', null, 'Parcials'));
     [[0, 'auto'], [25, '25'], [50, '50'], [100, '100']].filter(x => !x[0] || x[0] < b.m).forEach(([v, t]) => { const x = btn('chip sm', t, () => { b.parc = v; saveState(); render(); }); x.setAttribute('aria-pressed', String((b.parc || 0) === v)); pc.append(x); });
+    const sp = h('span'); sp.style.flex = '1'; pc.append(sp);
+    [['T', 'Total'], ['L', 'Volta']].forEach(([v, t]) => { const x = btn('chip sm', t, () => { TMODE = v; localStorage.setItem('r9_tmode', v); render(); }); x.setAttribute('aria-pressed', String(TMODE === v)); pc.append(x); });
     bk.append(pc);
   }
   const ck = h('div', 'clk'), big = h('div', 'big', '0:00,00'); big.id = 'bigclk';
@@ -447,10 +468,10 @@ function updClock() {
   if (!b.starts.length) { big.textContent = '0:00,00'; rn.textContent = b.mode === 'continu' ? b.m + ' m' : b.n + '×' + b.m; nd.textContent = ''; return; }
   const end = b.fi != null ? b.fi : now;
   let i = 0;
-  if (b.mode === 'cicle') i = Math.min(b.n - 1, Math.floor((end - b.starts[0]) / b.iv));
+  if (b.mode === 'cicle') i = Math.max(0, Math.min(b.n - 1, Math.floor((end - b.starts[0]) / b.iv)));
   else if (b.mode === 'manual') i = b.starts.length - 1;
   const s0 = b.mode === 'cicle' ? b.starts[0] + i * b.iv : b.mode === 'manual' ? b.starts[i] : b.starts[0];
-  big.textContent = fmt(end - s0);
+  big.textContent = fmt(end - s0); big.classList.toggle('neg', end < s0);
   rn.textContent = b.mode === 'cicle' || b.mode === 'manual' ? 'Rep ' + (i + 1) + '/' + b.n : (b.mode === 'descans' ? b.n + '×' + b.m : b.m + ' m');
   if (b.fi != null) nd.textContent = 'acabat';
   else if (b.mode === 'cicle') nd.textContent = i + 1 < b.n ? 'propera en ' + fmtS(b.starts[0] + (i + 1) * b.iv - now + 999) : 'última';
@@ -475,7 +496,7 @@ function startB() {
   const now = NOW(), B = b.crB;
   if (B.starts.length && b.mode !== 'manual') return;
   if (B.starts.length && now - B.starts[B.starts.length - 1] < 1500) return;
-  B.starts.push(now); UNDO.push({ t: 'startB', b: b.id }); audio(); sndGo(); saveState(); render();
+  const pre = (SND.pre != null ? SND.pre : 5) * 1000; B.starts.push(now + pre); UNDO.push({ t: 'startB', b: b.id }); audio(); if (pre) sndPrep(); else sndGo(); saveState(); render();
 }
 /** passa un nedador al crono c ('A' o 'B') a partir de la seva repetició següent */
 function moveCrono(b, k, c, iv) {
@@ -498,6 +519,7 @@ function moveCrono(b, k, c, iv) {
   saveState(); msg(nm(k) + ' → crono ' + c + ' des de la rep ' + (g + 1)); return true;
 }
 let tileEls = {};
+let TMODE = localStorage.getItem('r9_tmode') || 'T';
 function buildTiles() {
   const g = $('#grid'); if (!g) return; g.replaceChildren(); tileEls = {};
   const b = curB(); const lanes = laneOrder(b);
@@ -542,9 +564,11 @@ function renderTiles() {
     const off = E9.offAt(b, k, 1e9) || (b.offs ? 0 : defaultOff(b, k));
     T.off.textContent = b.lanes && b.lanes[k] != null ? 'carril ' + b.lanes[k] : (off ? '+' + sec(off) : '0');
     T.cnt.textContent = r.arrivals + '/' + r.reps.length;
-    T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind) + (bActive(b) ? (curCrono(b, k) === 'B' ? ' cB' : ' cA') : '');
+    const runR = l.kind === 'run' ? r.reps[l.rep] : null;
+    const lateW = l.kind === 'wait' && r.reps.some(x => x.skip && !x.taps.length && x.depT == null && x.plan != null && x.plan <= now);
+    T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind) + (bActive(b) ? (curCrono(b, k) === 'B' ? ' cB' : ' cA') : '') + (runR && runR.depT != null ? ' dep' : '') + (lateW ? ' late' : '');
     let txt = '', ic = '';
-    if (l.kind === 'run') { txt = fmt(l.ms); ic = ICON.run; }
+    if (l.kind === 'run') { const rr0 = r.reps[l.rep], lp0 = rr0 && rr0.parcs.length ? rr0.parcs[rr0.parcs.length - 1] : null; txt = TMODE === 'L' && lp0 ? 'L ' + fmt(l.ms - lp0.acc) : fmt(l.ms); ic = ICON.run; }
     else if (l.kind === 'wait') { txt = fmt(l.ms, l.cd ? 1 : 0); ic = ICON.wait; }
     else if (l.kind === 'stop') { ic = ICON.stop; txt = 'fet'; }
     else if (l.kind === 'off') { ic = ICON.off; txt = stopped ? 'ha parat' : 'retirat'; }
@@ -553,7 +577,7 @@ function renderTiles() {
     const done = r.reps.filter(x => x.t != null);
     const lr = done[done.length - 1];
     const rr = l.kind === 'run' ? r.reps[l.rep] : null, lp = rr && rr.parcs.length ? rr.parcs[rr.parcs.length - 1] : null;
-    T.lt.textContent = lp ? 'parcial ' + rr.parcs.length + ': ' + fmt(lp.acc) : (lr ? 'últim ' + fmt(lr.t) + (lr.estat === 'dubtos' ? ' ?' : '') : '');
+    T.lt.textContent = lateW ? 'ha arribat tard · toca quan surti' : runR && runR.depT != null && !lp ? 'sortida tocada ✓' : lp ? 'parcial ' + rr.parcs.length + ': ' + fmt(lp.acc) : (lr ? 'últim ' + fmt(lr.t) + (lr.estat === 'dubtos' ? ' ?' : '') : '');
   });
 }
 setInterval(() => { if (S && $('#grid')) { renderTiles(); updClock(); } }, 60);
@@ -561,9 +585,11 @@ function nextInfo() {
   const x = nextQ(); if (!x) return null;
   const it = planItem(x.pid); if (!it) return null;
   const w = h('div', 'nx'), t = h('div', 't');
-  t.append(h('small', null, 'SEGÜENT' + (x.voltes ? ' · volta ' + x.volta + ' de ' + x.voltes : '')), h('b', null, it.nom));
+  t.append(h('small', null, (S.openNext ? '▾ ' : '▸ ') + 'SEGÜENT' + (x.voltes ? ' · volta ' + x.volta + ' de ' + x.voltes : '')), h('b', null, it.nom));
   const after = (S.queue || []).filter(y => !y.done)[1];
   if (after) { const ia = planItem(after.pid); if (ia) t.append(h('span', null, 'després: ' + ia.nom + (after.voltes ? ' (volta ' + after.volta + ')' : ''))); }
+  t.onclick = () => { S.openNext = !S.openNext; render(); }; t.style.cursor = 'pointer';
+  if (S.openNext) t.append(infoBox(itInfo(it), ''));
   w.append(t);
   if (x.voltes) { const d = h('div', 'dots'); for (let i = 1; i <= x.voltes; i++) { const e = h('i'); if (i <= x.volta) e.className = 'on'; d.append(e); } w.append(d); }
   const b = curB();
@@ -675,6 +701,8 @@ function openConfig() {
       }
       c.append(h('h3', null, 'SO'));
       c.append(chips([[0, 'Sense so'], [1, 'Baix'], [2, 'Normal'], [3, 'Màxim']], SND.on ? SND.vol : 0, v => { SND.on = v > 0; if (v) SND.vol = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); audio(); sndTick(); draw(); }));
+      c.append(h('p', 'hint', 'En prémer ▶ INICI, compte enrere de «preparats» abans de sortir:'));
+      c.append(chips([[0, 'Sense'], [5, '5 s'], [10, '10 s'], [15, '15 s']], SND.pre != null ? SND.pre : 5, v => { SND.pre = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); draw(); }));
       c.append(chips([[3, 'Avís 3 s abans'], [5, 'Avís 5 s abans']], SND.cd, v => { SND.cd = v; localStorage.setItem('r9_snd', JSON.stringify(SND)); draw(); }));
       soundPanel(c, draw);
       c.append(btn('bt pri', 'Fet', () => { saveState(); close(); }));
@@ -913,7 +941,7 @@ function openPlan() {
       (S.queue || []).forEach((q, qi) => {
         if (q.done) return; const it = planItem(q.pid); if (!it) return;
         const x = h('div', 'li'), t = h('div', 't');
-        t.append(h('b', null, it.nom + (q.voltes ? ' · volta ' + q.volta + '/' + q.voltes : '')), h('small', null, ' ' + (it.tx || '')));
+        t.append(h('b', null, it.nom + (q.voltes ? ' · volta ' + q.volta + '/' + q.voltes : '')), h('small', null, ' ' + [it.tx, it.mat, it.int].filter(Boolean).join(' · ')));
         x.append(t, btn('ib', '▶', () => { const cur = curB(); if (cur && cur.starts.length && !cur.saved && !confirm('El bloc actual no està desat. Carregar aquest igualment?')) return; S.queue.splice(qi, 1); S.queue.unshift(q); loadNext(); close(); }, 'Fer ara'),
           btn('ib', '✕', () => { q.done = true; saveState(); draw(); }, 'Treure'));
         L.append(x);
@@ -1014,9 +1042,11 @@ async function newSession(dsIn) {
     const draw = () => {
       c.replaceChildren(); c.append(h('h2', null, 'Nova sessió'));
       c.append(h('h3', null, 'DIA DEL PLA'));
-      const dr = h('div', 'row'), di = h('input', 'in'); di.type = 'date'; di.value = ds; di.onchange = () => { if (di.value) newSession(di.value); };
-      const sh = n => { const d = new Date(ds + 'T12:00'); d.setDate(d.getDate() + n); newSession(iso(d)); };
-      dr.append(btn('ib', '◀', () => sh(-1), 'Dia anterior'), di, btn('ib', '▶', () => sh(1), 'Dia següent')); c.append(dr);
+      const dr = h('div', 'row'), di = h('input', 'in'); di.type = 'date'; di.value = st.d || ds;
+      const sh = n => { const d = new Date(di.value + 'T12:00'); d.setDate(d.getDate() + n); di.value = iso(d); st.d = di.value; fb.hidden = di.value === ds; };
+      di.onchange = () => { st.d = di.value; fb.hidden = di.value === ds; };
+      const fb = btn('bt pri', '🔍 Buscar el pla d\'aquest dia', () => { if (di.value) newSession(di.value); }); fb.hidden = (st.d || ds) === ds;
+      dr.append(btn('ib', '◀', () => sh(-1), 'Dia anterior'), di, btn('ib', '▶', () => sh(1), 'Dia següent')); c.append(dr, fb);
       if (perr) c.append(h('p', 'hint', '⚠ No s\'ha pogut llegir el pla: ' + perr + '. Comprova que el Code.gs nou està posat al servidor (Implementar › Nova versió).'));
       else if (!plans.length) c.append(h('p', 'hint', 'Aquest dia no té cap sessió al pla (Entrenos 2T). Tria un altre dia o fes-la sense pla.'));
       c.append(h('h3', null, 'PLA'));

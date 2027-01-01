@@ -89,9 +89,14 @@
         if (!repDone(b, p, q) && !p.skip && (t - r.plan) < minT(m) &&
             (p.taps.length > 0 || p.depT != null || (t - p.plan) >= minT(m))) {
           p.taps.push(t);
-          if (b.mode === 'cicle' && repDone(b, p, q)) r.skip = true; // descansa fins a la sortida següent
+          if (b.mode === 'cicle' && repDone(b, p, q) && t > r.plan) r.skip = true; // ha arribat després de la seva sortida: descansa fins a la següent
           return;
         }
+      }
+      // ha arribat tard i descansava: el toc següent és la seva sortida real (doble toc), si la sortida següent encara no ha arribat
+      if (r.skip && !r.taps.length && r.depT == null && (cand + 1 >= n || reps[cand + 1].plan == null || t < reps[cand + 1].plan - 3000)) {
+        const p = reps[cand - 1], la = p && p.taps.length ? p.taps[p.taps.length - 1] : 0;
+        if (t - la > 1500) { r.skip = false; r.depT = t; r.lateDep = true; return; }
       }
       if (r.skip && cand + 1 < n && reps[cand + 1].plan != null) r = reps[cand + 1];
       if (!r.taps.length && r.depT == null && r.plan != null) {
