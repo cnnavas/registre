@@ -57,6 +57,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 .clkB .bigB{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
 .bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
+.crmain{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.crmini{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:6px 6px 6px 10px;border:1px solid transparent}
+.crmini.on{border-color:var(--ok)}
+.crlb{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;text-align:left;padding:4px 0}
+.crlb b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crt{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.ib.pl{background:var(--ok);color:#052e16;border:0}.ib.pz{background:#3a2a0e;color:#fde68a;border-color:#a16207}
+.crbig{flex:1;min-height:0;background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.crnum{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.05}
+.crlap{text-align:center;color:var(--mut);font-size:16px;min-height:20px;font-variant-numeric:tabular-nums}
+.lapw{flex:1;min-height:0;overflow-y:auto}
+table.laps{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
+table.laps th{color:var(--mut);font-size:12px;font-weight:600;text-align:right;padding:4px 6px}table.laps th:first-child,table.laps td:first-child{text-align:left}
+table.laps td{padding:7px 6px;border-top:1px solid #2a3b55;text-align:right}
+table.laps td.fast{color:#4ade80;font-weight:700}table.laps td.slow{color:#f87171;font-weight:700}
+.crbtn{display:flex;justify-content:space-around;align-items:center;padding-top:4px}
+.rb{width:64px;height:64px;border-radius:32px;border:1px solid var(--line);background:var(--btn);font-size:26px}
+.rb.main{width:82px;height:82px;border-radius:41px;font-size:34px;border:0}.rb.pl{background:var(--blue);color:#fff}.rb.pz{background:#a16207;color:#fff}
+.bt.addc{flex:0 0 auto;height:44px}
+.tmnum{font-size:96px;margin:10px 0}
+.tmch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.chip.big{min-height:58px;font-size:22px}
 .st{background:#13223a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .st .sw{display:flex;flex-direction:column;gap:2px;border-top:1px solid #23344f;padding-top:6px}
 .st .sw b{font-size:14px}.st .sw small{color:var(--mut);font-size:12px}
@@ -97,7 +117,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.3';
+const APP_VER = '9.4';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -891,7 +911,7 @@ async function renderHome(app) {
   const w = h('div', 'home'); app.append(w);
   const top = h('div', 'top'), tt = h('div', 't'); tt.append(h('b', null, 'Registre CN Navàs'), h('span', null, 'versió ' + APP_VER)); top.append(tt, btn('ib', '↻', () => location.reload(), 'Actualitzar l\'app')); w.append(top);
   const nr = h('div', 'row'); nr.append(btn('bt go', '＋ Nova sessió', () => newSession()), btn('bt pri', '🏁 Competició', () => newComp())); w.append(nr);
-  w.append(btn('bt', '⏱ Cronòmetres A · B · C', () => { CRONO = true; render(); }));
+  w.append(btn('bt', '⏱ Cronòmetre i descans', () => { CRONO = true; render(); }));
   const L = h('div', 'list'); w.append(h('h3', null, 'SESSIONS'), L);
   const local = Object.keys(localStorage).filter(x => x.startsWith('r9_s_')).map(x => { try { return JSON.parse(localStorage.getItem(x)); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => (b.created || 0) - (a.created || 0));
   local.slice(0, 12).forEach(s => L.append(sesItem(s.id, s.nom, s.data, true)));
@@ -1064,66 +1084,151 @@ async function openCompare() {
   });
 }
 
-/* ---------------- cronòmetres lliures A, B, C ---------------- */
+/* ---------------- cronòmetres i temporitzador ---------------- */
 let CRONO = false;
-let CR = null; try { CR = JSON.parse(localStorage.getItem('r9_cr') || 'null'); } catch (e) {}
-if (!CR) CR = { c: ['A', 'B', 'C'].map(l => ({ l: l, nom: '', t0: null, acc: 0, laps: [], run: false })), hist: [] };
-const crSave = () => localStorage.setItem('r9_cr', JSON.stringify(CR));
+const CR_KEEP_DAYS = 7;
+let CR = null; try { CR = JSON.parse(localStorage.getItem('r9_cr2') || 'null'); } catch (e) {}
+const newCr = l => ({ id: 'C' + uid(), l: l, nom: '', t0: null, acc: 0, laps: [], run: false, start: null });
+if (!CR) CR = { c: [newCr('A')], sel: 0, hist: [], tab: 'crono', tm: { dur: 30000, end: null, rem: null, last: 30000 } };
+(function purge() { const lim = Date.now() - CR_KEEP_DAYS * 864e5; const n = CR.hist.length; CR.hist = CR.hist.filter(r => r.when > lim); if (CR.hist.length !== n) localStorage.setItem('r9_cr2', JSON.stringify(CR)); })();
+const crSave = () => localStorage.setItem('r9_cr2', JSON.stringify(CR));
 const crEl = (c, now) => c.run ? c.acc + (now - c.t0) : c.acc;
 const crTs = e => NOW() - Math.max(0, Math.min(500, performance.now() - e.timeStamp));
-function pbtn(cls, txt, fn) { const b = btn(cls, txt); b.addEventListener('pointerdown', e => { e.preventDefault(); fn(crTs(e)); }); b.onclick = null; return b; }
-function crToggle(c, ts) { if (c.run) { c.acc += ts - c.t0; c.run = false; } else { c.t0 = ts; c.run = true; } buzz(25); crSave(); renderCrono(); }
+function pbtn(cls, txt, fn, aria) { const b = btn(cls, txt, null, aria); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(crTs(e)); }); return b; }
+const crLabel = c => c.nom ? c.l + ' · ' + c.nom : 'Crono ' + c.l;
+const dayTxt = t => { const d = new Date(t); return ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds'][d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+const hhmm = t => new Date(t).toTimeString().slice(0, 5);
+function crToggle(c, ts) { if (c.run) { c.acc += ts - c.t0; c.run = false; } else { if (!c.start) c.start = ts; c.t0 = ts; c.run = true; audio(); } buzz(25); crSave(); renderCrono(); }
 function crLap(c, ts) { if (!c.run) return; c.laps.push(crEl(c, ts)); buzz(15); crSave(); renderCrono(); }
-function crStore(c) {
-  const t = crEl(c, NOW()); if (t <= 0) return;
-  if (c.run) { c.acc = t; c.run = false; }
-  const d = new Date(), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const r = { id: 'CR' + uid(), l: c.l, nom: c.nom || ('Crono ' + c.l), t: t, laps: c.laps.slice(), when: Date.now(), data: ds };
-  CR.hist.unshift(r); CR.hist = CR.hist.slice(0, 60);
-  QUEUE.push({ kind: 'res', sid: 'CRONO-' + ds, bid: r.id, rows: [{ data: ds, ses: 'Cronòmetre lliure', nom: r.nom, bloc: 'Crono ' + c.l + ' · ' + d.toTimeString().slice(0, 5), volta: '', rep: 1, m: '', iv: '', off: 0, dtap: false,
-    parc: r.laps.map(x => Math.round(x / 10) / 100), t: Math.round(t / 10) / 100, des: null, estat: 'vàlid' }] }); qSave(); flush();
-  c.acc = 0; c.laps = []; c.t0 = null; crSave(); msg('Desat: ' + r.nom + ' ' + fmt(t)); renderCrono();
+/** posar a zero: el que hi havia queda a la memòria del dia (no al full) */
+function crReset(c) {
+  const t = crEl(c, NOW());
+  if (t > 0) CR.hist.unshift({ id: 'R' + uid(), l: c.l, nom: c.nom, t: t, laps: c.laps.slice(), when: c.start || Date.now(), saved: false });
+  Object.assign(c, { t0: null, acc: 0, laps: [], run: false, start: null });
+  crSave(); if (t > 0) msg('A la memòria d\'avui: ' + crLabel(c) + ' ' + fmt(t)); renderCrono();
 }
-function crZero(c) { if (crEl(c, NOW()) > 0 && !confirm('Posar el crono ' + c.l + ' a zero sense desar?')) return; c.acc = 0; c.laps = []; c.run = false; c.t0 = null; crSave(); renderCrono(); }
+function recRows(r) {
+  const d = new Date(r.when), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return { sid: 'CRONO-' + ds, rows: [{ data: ds, ses: 'Cronòmetre lliure', nom: r.nom || ('Crono ' + r.l), bloc: 'Crono ' + r.l + ' · ' + hhmm(r.when), volta: '', rep: 1, m: '', iv: '', off: 0, dtap: false,
+    parc: r.laps.map(x => Math.round(x / 10) / 100), t: Math.round(r.t / 10) / 100, des: null, estat: 'vàlid' }] };
+}
+function recSend(r) { if (r.saved) return; const x = recRows(r); QUEUE.push({ kind: 'res', sid: x.sid, bid: r.id, rows: x.rows }); r.saved = true; qSave(); flush(); crSave(); }
 function crName(c) {
   sheet((x, close) => {
     x.append(h('h2', null, 'Crono ' + c.l + ': qui neda?'));
     const w = h('div', 'chips'); R.forEach(r => w.append(btn('chip', r.s, () => { c.nom = r.s; crSave(); close(); }))); x.append(w);
-    const i = h('input', 'in'); i.placeholder = 'O escriu un nom (p. ex. un nedador d\'un altre club)'; i.value = c.nom; x.append(i);
-    x.append(btn('bt go', 'Fet', () => { c.nom = i.value.trim(); crSave(); close(); }), btn('bt', 'Sense nom', () => { c.nom = ''; crSave(); close(); }));
+    const i = h('input', 'in'); i.placeholder = 'O escriu un nom (p. ex. d\'un altre club)'; i.value = c.nom; x.append(i);
+    const r2 = h('div', 'row'); r2.append(btn('bt go', 'Fet', () => { c.nom = i.value.trim(); crSave(); close(); }), btn('bt', 'Sense nom', () => { c.nom = ''; crSave(); close(); }));
+    x.append(r2);
+    if (CR.c.length > 1) x.append(btn('bt end', 'Treure aquest crono', () => { if (crEl(c, NOW()) > 0) crReset(c); CR.c = CR.c.filter(y => y !== c); CR.sel = 0; crSave(); close(); }));
   });
+}
+function crAdd() {
+  const used = CR.c.map(c => c.l), l = 'ABCDEFGH'.split('').find(x => used.indexOf(x) < 0);
+  if (!l) { msg('Com a molt 8 cronos'); return; }
+  CR.c.push(newCr(l)); CR.sel = CR.c.length - 1; crSave(); renderCrono();
+}
+/** taula vertical de voltes: volta · parcial · total; el parcial més ràpid en verd i el més lent en vermell */
+function lapTable(laps, total) {
+  const rows = laps.map((t, i) => ({ n: i + 1, p: t - (i ? laps[i - 1] : 0), t: t }));
+  if (total != null && laps.length && total > laps[laps.length - 1]) rows.push({ n: 'Final', p: total - laps[laps.length - 1], t: total });
+  const ps = rows.filter(r => r.n !== 'Final').map(r => r.p), mn = Math.min(...ps), mx = Math.max(...ps);
+  const tb = h('table', 'laps'), hr = h('tr'); ['Volta', 'Parcial', 'Total'].forEach(x => hr.append(h('th', null, x))); tb.append(hr);
+  rows.slice().reverse().forEach(r => {
+    const tr = h('tr'), p = h('td', null, fmt(r.p));
+    if (ps.length > 1 && mn !== mx && r.n !== 'Final') { if (r.p === mn) p.className = 'fast'; else if (r.p === mx) p.className = 'slow'; }
+    tr.append(h('td', null, String(r.n)), p, h('td', null, fmt(r.t))); tb.append(tr);
+  });
+  return tb;
 }
 let crEls = [];
 function renderCrono(app) {
-  app = app || $('#app'); if (!CRONO) return; app.replaceChildren(); crEls = [];
-  const top = h('div', 'top'), tt = h('div', 't'); tt.append(h('b', null, '⏱ Cronòmetres'), h('span', null, 'Toca el nom per dir qui neda'));
-  const sy = h('span', 'sync'); sy.id = 'sync';
-  top.append(tt, sy, btn('ib', '⌂', () => { CRONO = false; render(); }, 'Inici')); app.append(top); renderSync();
-  const g = h('div', 'home');
-  CR.c.forEach(c => {
-    const k = h('div', 'blk'), hd = h('div', 'bh');
-    const nb = btn('chip', c.l + ' · ' + (c.nom || 'sense nom') + ' ✎', () => crName(c)); hd.append(nb, h('span', null, c.laps.length ? c.laps.length + ' parcials' : ''));
-    const big = h('div', 'big', fmt(crEl(c, NOW()))); big.style.cssText = 'font-size:40px;font-weight:800;font-variant-numeric:tabular-nums';
-    const lp = h('div', 'hint', c.laps.map((x, i) => fmt(x) + (i ? ' (' + fmt(x - c.laps[i - 1]) + ')' : '')).join(' · '));
-    const r = h('div', 'row');
-    r.append(pbtn('bt ' + (c.run ? 'end' : 'go'), c.run ? '■ Para' : (crEl(c, NOW()) ? '▶ Continua' : '▶ Inicia'), ts => crToggle(c, ts)), pbtn('bt', 'Parcial', ts => crLap(c, ts)));
-    const r2 = h('div', 'row'); r2.append(btn('bt pri', 'Desar', () => crStore(c)), btn('bt', '0', () => crZero(c)));
-    k.append(hd, big, lp, r, r2); g.append(k); crEls.push({ c: c, big: big });
+  app = app || $('#app'); if (!CRONO || !app) return; app.replaceChildren(); crEls = [];
+  const top = h('div', 'top'), tt = h('div', 't');
+  const tabs = h('div', 'chips');
+  [['crono', '⏱ Crono'], ['tm', '⏳ Descans']].forEach(([v, t]) => { const b = btn('chip', t, () => { CR.tab = v; crSave(); renderCrono(); }); b.setAttribute('aria-pressed', String(CR.tab === v)); tabs.append(b); });
+  tt.append(tabs);
+  const nh = CR.hist.filter(r => r.when > Date.now() - 864e5 * CR_KEEP_DAYS).length;
+  top.append(tt, btn('ib', '🗂' + (nh ? ' ' + nh : ''), openRecs, 'Registres'), btn('ib', '⌂', () => { CRONO = false; render(); }, 'Inici'));
+  app.append(top);
+  const main = h('div', 'crmain'); app.append(main);
+  if (CR.tab === 'tm') { renderTimer(main); return; }
+  const now = NOW(); if (CR.sel >= CR.c.length) CR.sel = 0;
+  // els altres cronos, en una línia cadascun
+  CR.c.forEach((c, i) => {
+    if (i === CR.sel) return;
+    const row = h('div', 'crmini' + (c.run ? ' on' : ''));
+    const lb = btn('crlb', null, () => { CR.sel = i; crSave(); renderCrono(); }); lb.append(h('b', null, crLabel(c)));
+    const tm = h('span', 'crt', fmt(crEl(c, now))); lb.append(tm);
+    row.append(lb, pbtn('ib', '⚑', ts => crLap(c, ts), 'Parcial ' + c.l), pbtn('ib ' + (c.run ? 'pz' : 'pl'), c.run ? '⏸' : '▶', ts => crToggle(c, ts), c.run ? 'Pausa ' + c.l : 'Inicia ' + c.l));
+    main.append(row); crEls.push({ c: c, big: tm });
   });
-  if (CR.hist.length) {
-    g.append(h('h3', null, 'DESATS (també van al full de dades)'));
-    const L = h('div', 'list');
-    CR.hist.slice(0, 20).forEach(r => {
-      const x = h('div', 'li'), t = h('div', 't');
-      t.append(h('b', null, r.nom + ' · ' + fmt(r.t)), h('small', null, ' ' + new Date(r.when).toTimeString().slice(0, 5) + (r.laps.length ? ' · ' + r.laps.map(fmt).join(' · ') : '')));
-      x.append(t, btn('ib', '🗑', () => { if (!confirm('Esborrar aquest registre?')) return; CR.hist = CR.hist.filter(y => y !== r); QUEUE.push({ kind: 'res', sid: 'CRONO-' + r.data, bid: r.id, rows: [] }); qSave(); flush(); crSave(); renderCrono(); }, 'Esborrar'));
-      L.append(x);
-    });
-    g.append(L);
-  }
-  app.append(g); wake();
+  const c = CR.c[CR.sel], k = h('div', 'crbig');
+  const hd = h('div', 'bh'); hd.append(btn('chip', crLabel(c) + ' ✎', () => crName(c)), h('span', null, c.start ? dayTxt(c.start) + ' · ' + hhmm(c.start) : ''));
+  const big = h('div', 'crnum', fmt(crEl(c, now))), lap = h('div', 'crlap', '');
+  k.append(hd, big, lap);
+  const lw = h('div', 'lapw'); if (c.laps.length) lw.append(lapTable(c.laps, null)); else lw.append(h('p', 'hint', 'Prem ⚑ per apuntar parcials. ↺ posa a zero i el temps queda a la memòria d\'avui (🗂).'));
+  k.append(lw);
+  const r = h('div', 'crbtn');
+  r.append(pbtn('rb', '⚑', ts => crLap(c, ts), 'Parcial'), pbtn('rb main ' + (c.run ? 'pz' : 'pl'), c.run ? '⏸' : '▶', ts => crToggle(c, ts), c.run ? 'Pausa' : 'Inicia'), btn('rb', '↺', () => crReset(c), 'Posar a zero'));
+  k.append(r); main.append(k);
+  main.append(btn('bt addc', '＋ Crono', crAdd));
+  crEls.push({ c: c, big: big, lap: lap }); wake();
 }
-setInterval(() => { if (CRONO) { const now = NOW(); crEls.forEach(x => { x.big.textContent = fmt(crEl(x.c, now)); }); } }, 50);
+function openRecs() {
+  sheet((x, close) => {
+    const draw = () => {
+      x.replaceChildren(); x.append(h('h2', null, '🗂 Memòria de cronos'), h('p', 'hint', 'Queden al mòbil ' + CR_KEEP_DAYS + ' dies i després s\'esborren. Només van al full de dades els que desis.'));
+      const today = dayTxt(Date.now()), pend = CR.hist.filter(r => !r.saved && dayTxt(r.when) === today);
+      if (pend.length) x.append(btn('bt pri', 'Desar al full tots els d\'avui (' + pend.length + ')', () => { pend.forEach(recSend); msg('Desats ' + pend.length + ' registres'); draw(); }));
+      if (!CR.hist.length) x.append(h('p', 'hint', 'Encara no hi ha cap registre.'));
+      let day = '';
+      CR.hist.forEach(r => {
+        const d = dayTxt(r.when); if (d !== day) { day = d; x.append(h('h3', null, d === today ? 'AVUI · ' + d : d)); }
+        const box = h('div', 'st'), hd = h('div', 'bh');
+        hd.append(h('b', null, 'Crono ' + r.l + (r.nom ? ' · ' + r.nom : '') + ' · ' + hhmm(r.when)), h('b', null, fmt(r.t)));
+        box.append(hd);
+        if (r.laps.length) box.append(lapTable(r.laps, r.t));
+        const rw = h('div', 'row');
+        if (r.saved) rw.append(h('span', 'hint', '✓ desat al full'));
+        else rw.append(btn('bt', 'Desar al full', () => { recSend(r); draw(); }));
+        rw.append(btn('ib', '🗑', () => { if (!confirm('Esborrar aquest registre?')) return; if (r.saved) { QUEUE.push({ kind: 'res', sid: recRows(r).sid, bid: r.id, rows: [] }); qSave(); flush(); } CR.hist = CR.hist.filter(y => y !== r); crSave(); draw(); }, 'Esborrar'));
+        box.append(rw); x.append(box);
+      });
+      x.append(btn('bt', 'Tancar', close));
+    };
+    draw();
+  });
+}
+/* temporitzador de descans */
+const fmtCd = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function tmLeft(now) { const T = CR.tm; if (T.end) return Math.max(0, T.end - now); return T.rem != null ? T.rem : T.dur; }
+function tmStart(ms) { const T = CR.tm; audio(); if (ms) { T.dur = ms; T.last = ms; T.rem = null; } const left = T.rem != null ? T.rem : T.dur; T.end = NOW() + left; T.rem = null; T.fired = {}; buzz(20); crSave(); renderCrono(); }
+function tmPause() { const T = CR.tm; if (!T.end) return; T.rem = Math.max(0, T.end - NOW()); T.end = null; crSave(); renderCrono(); }
+function tmReset() { const T = CR.tm; T.end = null; T.rem = null; crSave(); renderCrono(); }
+function renderTimer(main) {
+  const T = CR.tm, k = h('div', 'crbig');
+  const big = h('div', 'crnum tmnum', fmtCd(tmLeft(NOW()))); big.id = 'tmnum';
+  k.append(h('div', 'hint', 'Temps de descans: toca un temps i comença. Sona i vibra en acabar.'), big);
+  const ch = h('div', 'tmch');
+  [[5, '5″'], [10, '10″'], [15, '15″'], [20, '20″'], [30, '30″'], [60, '1′']].forEach(([s, t]) => { const b = pbtn('chip big', t, () => tmStart(s * 1000)); b.setAttribute('aria-pressed', String(T.dur === s * 1000)); ch.append(b); });
+  k.append(ch);
+  const r = h('div', 'crbtn');
+  r.append(btn('rb', '↺', tmReset, 'Posar a zero'), pbtn('rb main ' + (T.end ? 'pz' : 'pl'), T.end ? '⏸' : '▶', () => T.end ? tmPause() : tmStart(), T.end ? 'Pausa' : 'Comença'), pbtn('rb', '⟳', () => tmStart(T.last), 'Repeteix l\'últim'));
+  k.append(r); main.append(k);
+}
+function tmTick() {
+  const T = CR.tm; if (!T.end) return;
+  const now = NOW(), left = T.end - now; T.fired = T.fired || {};
+  [3, 2, 1].forEach(s => { if (left <= s * 1000 && left > (s - 1) * 1000 && !T.fired[s]) { T.fired[s] = 1; sndTick(); } });
+  if (left <= 0) { T.end = null; T.rem = null; T.fired = {}; crSave(); buzz([400, 150, 400, 150, 600]); tone(1900, .6, 1); setTimeout(() => tone(1900, .6, 1), 700); setTimeout(() => tone(2400, .9, 1), 1400); if (CRONO) { renderCrono(); msg('⏳ Descans acabat', 2500); } }
+}
+setInterval(() => {
+  tmTick();
+  if (!CRONO) return; const now = NOW();
+  crEls.forEach(x => { x.big.textContent = fmt(crEl(x.c, now)); if (x.lap) x.lap.textContent = x.c.laps.length ? 'volta ' + (x.c.laps.length + 1) + ': ' + fmt(crEl(x.c, now) - x.c.laps[x.c.laps.length - 1]) : ''; });
+  const tn = $('#tmnum'); if (tn) tn.textContent = fmtCd(tmLeft(now));
+}, 50);
 
 /* ---------------- arrencada ---------------- */
 (function boot() {
