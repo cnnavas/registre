@@ -48,6 +48,14 @@
    * Repeticions d'un nedador en un bloc.
    * taps: [{ts}] d'aquest nedador i bloc, no anul·lats. opts: {det: doble toc, now}
    */
+  /** sense parcials configurats («només arribada»), un toc massa d'hora per ser arribada és un parcial */
+  const autoP = b => !(b.parc > 0) && b.m >= 50;
+  function repDone(b, r, q) {
+    if (!r.taps.length) return false;
+    if (!autoP(b)) return r.taps.length >= q;
+    const d = r.depT != null ? r.depT : r.plan;
+    return d == null || r.taps[r.taps.length - 1] - d >= minT(b.m);
+  }
   function swimmer(b, k, taps, opts) {
     opts = opts || {};
     const now = opts.now || Date.now(), det = !!opts.det;
@@ -65,7 +73,7 @@
         const r = reps[i];
         if (det && r.depT == null && !r.taps.length) { r.depT = t; return; }
         r.taps.push(t);
-        if (r.taps.length >= q) { i++; if (i < n) reps[i].plan = t + (b.rest || 0); }
+        if (repDone(b, r, q)) { i++; if (i < n) reps[i].plan = t + (b.rest || 0); }
       });
       return finish(b, k, reps, q, now);
     }
@@ -78,10 +86,10 @@
       // arribada tardana: cau poc després de la sortida següent i l'anterior encara no té arribada
       if (cand > 0 && !r.taps.length && r.depT == null) {
         const p = reps[cand - 1];
-        if (p.taps.length < q && !p.skip && (t - r.plan) < minT(m) &&
+        if (!repDone(b, p, q) && !p.skip && (t - r.plan) < minT(m) &&
             (p.taps.length > 0 || p.depT != null || (t - p.plan) >= minT(m))) {
           p.taps.push(t);
-          if (b.mode === 'cicle' && p.taps.length >= q) r.skip = true; // descansa fins a la sortida següent
+          if (b.mode === 'cicle' && repDone(b, p, q)) r.skip = true; // descansa fins a la sortida següent
           return;
         }
       }
@@ -104,17 +112,18 @@
     reps.forEach((r, i) => {
       r.dep = r.depT != null ? r.depT : r.plan;
       const nextStarted = i + 1 < n && reps[i + 1].plan != null && now >= reps[i + 1].plan;
-      r.closed = b.fi != null || nextStarted || r.taps.length >= q;
+      const done = repDone(b, r, q);
+      r.closed = b.fi != null || nextStarted || done;
       let arr = null, parc = [];
       if (r.taps.length) {
-        if (r.taps.length >= q || r.closed) { arr = r.taps[r.taps.length - 1]; parc = r.taps.slice(0, -1); }
+        if (done || r.closed) { arr = r.taps[r.taps.length - 1]; parc = r.taps.slice(0, -1); }
         else parc = r.taps.slice();
       }
       r.arr = arr;
       r.parcs = parc.map((t, j) => ({ acc: t - r.dep, dif: t - (j ? parc[j - 1] : r.dep) }));
       r.t = arr != null && r.dep != null ? arr - r.dep : null;
       r.des = (prevArr != null && r.dep != null && r.dep > prevArr) ? r.dep - prevArr : null;
-      r.extra = Math.max(0, r.taps.length - q);
+      r.extra = autoP(b) ? ((arr != null && parc.length && arr - parc[parc.length - 1] < 2000) ? 1 : 0) : Math.max(0, r.taps.length - q);
       if (retFrom != null && i >= retFrom && !r.taps.length) r.estat = 'ret';
       else if ((ns[i] || man[i] === 'no' || r.skip) && !r.taps.length) r.estat = 'nosurt';
       else if (r.t != null) {

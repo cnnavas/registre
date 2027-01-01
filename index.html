@@ -58,6 +58,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .clkB .nb{margin-left:auto;font-size:12px;color:#fdba74;text-align:right}
 .bt.goB{background:#f97316;color:#1c0d02;border:0;font-weight:800;flex:0 0 auto;padding:0 14px}
 .top .chips{flex-wrap:nowrap}.top .chips .chip{padding:0 10px;white-space:nowrap}.crbig>.bt{flex:0 0 auto;height:46px}
+.pcs{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
 .crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
 .crnum.lapmode{color:#fde68a}
 .top .t{min-width:0;overflow:hidden}.top .chips .chip{padding:0 8px;font-size:14px;min-height:40px}.top .ib{min-width:40px;padding:0 8px}
@@ -132,7 +133,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.6';
+const APP_VER = '9.7';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -160,6 +161,7 @@ async function api(a, ...p) {
   return j.d;
 }
 // cua de tocs i d'estat (funciona sense xarxa)
+let LASTERR = '';
 let QUEUE = JSON.parse(localStorage.getItem('r9_q') || '[]'), sending = false;
 function qSave() { localStorage.setItem('r9_q', JSON.stringify(QUEUE)); renderSync(); }
 function qTap(t) { QUEUE.push({ kind: 'tap', sid: S.id, tap: t }); qSave(); flush(); }
@@ -191,7 +193,8 @@ async function flush() {
       } else QUEUE.shift();
       qSave();
     }
-  } catch (e) { setTimeout(() => { sending = false; flush(); }, 15000); return; }
+  } catch (e) { LASTERR = e.message || String(e); setTimeout(() => { sending = false; flush(); }, 15000); return; }
+  LASTERR = '';
   sending = false; renderSync();
 }
 function slim(st) { const o = Object.assign({}, st); delete o.taps; return o; }
@@ -386,7 +389,7 @@ function render() {
   // capçalera
   const top = h('div', 'top'), tt = h('div', 't');
   tt.append(h('b', null, S.nom), h('span', null, S.presents.length + ' nedadors · v' + APP_VER));
-  const sy = h('span', 'sync'); sy.id = 'sync';
+  const sy = h('span', 'sync'); sy.id = 'sync'; sy.onclick = () => msg(QUEUE.length ? (LASTERR ? 'No s\'ha pogut enviar: ' + LASTERR : 'Enviant al full…') + ' · ' + QUEUE.length + ' pendents' : 'Tot desat al full ✓', 4000);
   top.append(tt, sy, btn('ib', '📊', () => openStats(), 'Resum de la sessió'), btn('ib', '⚙', () => openConfig(), 'Configuració del bloc'), btn('ib', '⌂', () => { S = null; localStorage.removeItem('r9_last'); render(); }, 'Sessions'));
   app.append(top); renderSync();
   // bloc
@@ -415,6 +418,11 @@ function renderBlock() {
   }
   const hd = h('div', 'bh'); hd.append(h('b', null, b.nom), h('span', null, modeTxt(b))); bk.append(hd);
   if (b.ronda) bk.append(h('div', 'ronda', b.ronda));
+  if (!b.comp && b.m >= 50) {
+    const pc = h('div', 'pcs'); pc.append(h('span', null, 'Parcials'));
+    [[0, 'auto'], [25, '25'], [50, '50'], [100, '100']].filter(x => !x[0] || x[0] < b.m).forEach(([v, t]) => { const x = btn('chip sm', t, () => { b.parc = v; saveState(); render(); }); x.setAttribute('aria-pressed', String((b.parc || 0) === v)); pc.append(x); });
+    bk.append(pc);
+  }
   const ck = h('div', 'clk'), big = h('div', 'big', '0:00,00'); big.id = 'bigclk';
   const rp = h('div', 'rp'), rb = h('b'), rs = h('span'); rb.id = 'repn'; rs.id = 'nextdep'; rp.append(rb, rs);
   ck.append(big, rp); bk.append(ck);
@@ -536,7 +544,7 @@ function renderTiles() {
     T.cnt.textContent = r.arrivals + '/' + r.reps.length;
     T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind) + (bActive(b) ? (curCrono(b, k) === 'B' ? ' cB' : ' cA') : '');
     let txt = '', ic = '';
-    if (l.kind === 'run') { txt = fmt(l.ms); ic = ICON.run; if (l.parc) txt += ' P' + l.parc; }
+    if (l.kind === 'run') { txt = fmt(l.ms); ic = ICON.run; }
     else if (l.kind === 'wait') { txt = fmt(l.ms, l.cd ? 1 : 0); ic = ICON.wait; }
     else if (l.kind === 'stop') { ic = ICON.stop; txt = 'fet'; }
     else if (l.kind === 'off') { ic = ICON.off; txt = stopped ? 'ha parat' : 'retirat'; }
@@ -544,7 +552,8 @@ function renderTiles() {
     if (T.last !== key) { T.tm.innerHTML = ''; const s = h('span', null, txt); T.tm.append(s); if (ic) T.tm.insertAdjacentHTML('beforeend', ic); T.last = key; }
     const done = r.reps.filter(x => x.t != null);
     const lr = done[done.length - 1];
-    T.lt.textContent = lr ? 'últim ' + fmt(lr.t) + (lr.estat === 'dubtos' ? ' ?' : '') : '';
+    const rr = l.kind === 'run' ? r.reps[l.rep] : null, lp = rr && rr.parcs.length ? rr.parcs[rr.parcs.length - 1] : null;
+    T.lt.textContent = lp ? 'parcial ' + rr.parcs.length + ': ' + fmt(lp.acc) : (lr ? 'últim ' + fmt(lr.t) + (lr.estat === 'dubtos' ? ' ?' : '') : '');
   });
 }
 setInterval(() => { if (S && $('#grid')) { renderTiles(); updClock(); } }, 60);
@@ -992,16 +1001,24 @@ async function openSession(id) {
     S = JSON.parse(d.state || '{}'); S.taps = d.taps; UNDO = []; saveState(); render();
   } catch (e) { msg('No s\'ha pogut obrir: ' + e.message); }
 }
-async function newSession() {
-  const today = new Date(); const ds = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-  let plans = [];
-  const close = sheet((c, cl) => { c.append(h('h2', null, 'Nova sessió'), h('p', 'hint', 'Carregant el pla del dia…')); });
-  try { plans = await api('plan9', ds); } catch (e) { msg('Sense pla: ' + e.message); }
+async function newSession(dsIn) {
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const ds = dsIn || iso(new Date());
+  let plans = [], perr = '';
+  document.querySelectorAll('.sheet').forEach(s => s.remove());
+  sheet((c, cl) => { c.append(h('h2', null, 'Nova sessió'), h('p', 'hint', 'Carregant el pla del ' + ds.split('-').reverse().join('/') + '…')); });
+  try { plans = await api('plan9', ds) || []; } catch (e) { perr = e.message; }
   document.querySelectorAll('.sheet').forEach(s => s.remove());
   const st = { plan: plans[0] || null, lane: {}, seq: [] };
   sheet((c, cl) => {
     const draw = () => {
-      c.replaceChildren(); c.append(h('h2', null, 'Nova sessió · ' + ds));
+      c.replaceChildren(); c.append(h('h2', null, 'Nova sessió'));
+      c.append(h('h3', null, 'DIA DEL PLA'));
+      const dr = h('div', 'row'), di = h('input', 'in'); di.type = 'date'; di.value = ds; di.onchange = () => { if (di.value) newSession(di.value); };
+      const sh = n => { const d = new Date(ds + 'T12:00'); d.setDate(d.getDate() + n); newSession(iso(d)); };
+      dr.append(btn('ib', '◀', () => sh(-1), 'Dia anterior'), di, btn('ib', '▶', () => sh(1), 'Dia següent')); c.append(dr);
+      if (perr) c.append(h('p', 'hint', '⚠ No s\'ha pogut llegir el pla: ' + perr + '. Comprova que el Code.gs nou està posat al servidor (Implementar › Nova versió).'));
+      else if (!plans.length) c.append(h('p', 'hint', 'Aquest dia no té cap sessió al pla (Entrenos 2T). Tria un altre dia o fes-la sense pla.'));
       c.append(h('h3', null, 'PLA'));
       c.append(chips(plans.map((p, i) => [i, p.nom]).concat([[-1, 'Sense pla']]), st.plan ? plans.indexOf(st.plan) : -1, v => { st.plan = v < 0 ? null : plans[v]; draw(); }));
       c.append(h('h3', null, 'QUI HI ÉS (toca per afegir; torna a tocar per canviar de carril)'));
