@@ -67,8 +67,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .oi b{flex:1;font-size:16px}.ooff{min-width:34px;font-weight:700;color:#93c5fd}
 .ohand{width:60px;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--mut);touch-action:none;border-left:1px solid var(--line)}
 .oi.drag{border-color:var(--blue);background:#1e3a66;box-shadow:0 6px 18px #0009}
+.dbar{display:flex;height:10px;border-radius:5px;background:#3a2a0e;overflow:hidden;margin:3px 0}.dbar i{display:block;height:100%}.dbar .sw1{background:#22c55e}.dbar .sw2{background:#86efac;opacity:.6}
+#sesclk.hyd{color:#7dd3fc}
 .nx .info{margin-top:6px}
-.pcs{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
+.pcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
 .crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
 .crnum.lapmode{color:#fde68a}
 .top .t{min-width:0;overflow:hidden}.top .chips .chip{padding:0 8px;font-size:14px;min-height:40px}.top .ib{min-width:40px;padding:0 8px}
@@ -145,7 +147,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.10';
+const APP_VER = '9.12';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -287,6 +289,7 @@ function expandPlan(items) {
     }
     q.push({ pid: it.pid }); used[it.pid] = 1;
   });
+  q.forEach((x, n) => { x.pos = n; x.id = 'q' + n; });
   return q;
 }
 function planItem(pid) { return ((S.plan && S.plan.items) || []).find(x => x.pid === pid); }
@@ -294,9 +297,21 @@ function nextQ() { return (S.queue || []).find(x => !x.done); }
 function loadNext() {
   const x = nextQ(); if (!x) return null;
   const it = planItem(x.pid); if (!it) { x.done = true; return loadNext(); }
-  x.done = true;
-  const b = itemToBlock(it, x.volta, x.voltes);
+  x.done = true; if (!x.id) x.id = 'q' + uid();
+  const b = itemToBlock(it, x.volta, x.voltes); b.qref = x.id;
   S.blocks.push(b); S.cur = S.blocks.length - 1; saveState(); return b;
+}
+/** passar directament a un bloc del pla sense fer els d'abans; el bloc actual, si no s'ha començat, torna a la llista */
+function jumpTo(q) {
+  const cur = curB();
+  if (cur && cur.starts.length && !cur.saved && cur.fi == null && !confirm('El bloc «' + cur.nom + '» està en marxa. Deixar-lo i passar a aquest?')) return false;
+  if (cur && !cur.starts.length && !cur.saved) {
+    const back = (S.queue || []).find(x => x.id && x.id === cur.qref); if (back) back.done = false;
+    S.blocks.splice(S.cur, 1);
+  }
+  const i = S.queue.indexOf(q); if (i < 0) return false;
+  S.queue.splice(i, 1); const f = S.queue.findIndex(x => !x.done); S.queue.splice(f < 0 ? S.queue.length : f, 0, q); q.done = false;
+  loadNext(); saveState(); render(); return true;
 }
 
 /* ---------------- accions del crono ---------------- */
@@ -412,7 +427,8 @@ function render() {
   const b = curB();
   // capçalera
   const top = h('div', 'top'), tt = h('div', 't');
-  tt.append(h('b', null, S.nom), h('span', null, S.presents.length + ' nedadors · v' + APP_VER));
+  const sub = h('span', null, ''); sub.id = 'sesclk';
+  tt.append(h('b', null, S.nom), sub); tt.style.cursor = 'pointer'; tt.onclick = sesSheet;
   const sy = h('span', 'sync'); sy.id = 'sync'; sy.onclick = () => msg(QUEUE.length ? (LASTERR ? 'No s\'ha pogut enviar: ' + LASTERR : 'Enviant al full…') + ' · ' + QUEUE.length + ' pendents' : 'Tot desat al full ✓', 4000);
   top.append(tt, sy, btn('ib', '📊', () => openStats(), 'Resum de la sessió'), btn('ib', '⚙', () => openConfig(), 'Configuració del bloc'), btn('ib', '⌂', () => { S = null; localStorage.removeItem('r9_last'); render(); }, 'Sessions'));
   app.append(top); renderSync();
@@ -469,7 +485,13 @@ function renderBlock() {
   }
   updClock();
 }
+function updSes() {
+  const e = $('#sesclk'); if (!e || !S) return; const now = NOW();
+  e.textContent = (S.t1 ? '🏁 ' : '⏱ ') + hms(sesEnd(now) - sesT0()) + (inHyd() ? ' · 💧 ' + hms(now - S.pauses.find(p => !p.b).a) : '') + ' · ' + S.presents.length + ' ned. · v' + APP_VER;
+  e.classList.toggle('hyd', inHyd());
+}
 function updClock() {
+  updSes();
   const b = curB(), big = $('#bigclk'); if (!b || !big) return;
   const now = NOW(), rn = $('#repn'), nd = $('#nextdep');
   if (!b.starts.length) { big.textContent = '0:00,00'; rn.textContent = b.mode === 'continu' ? b.m + ' m' : b.n + '×' + b.m; nd.textContent = ''; return; }
@@ -587,7 +609,7 @@ function renderTiles() {
     T.lt.textContent = lateW ? 'ha arribat tard · toca quan surti' : runR && runR.depT != null && !lp ? 'sortida tocada ✓' : lp ? 'parcial ' + rr.parcs.length + ': ' + fmt(lp.acc) : (lr ? 'últim ' + fmt(lr.t) + (lr.estat === 'dubtos' ? ' ?' : '') : '');
   });
 }
-setInterval(() => { if (S && $('#grid')) { renderTiles(); updClock(); } }, 60);
+setInterval(() => { if (S && $('#grid')) { renderTiles(); updClock(); } else if (S) updSes(); }, 100);
 function nextInfo() {
   const x = nextQ(); if (!x) return null;
   const it = planItem(x.pid); if (!it) return null;
@@ -600,8 +622,112 @@ function nextInfo() {
   w.append(t);
   if (x.voltes) { const d = h('div', 'dots'); for (let i = 1; i <= x.voltes; i++) { const e = h('i'); if (i <= x.volta) e.className = 'on'; d.append(e); } w.append(d); }
   const b = curB();
-  if (!b || b.saved) w.append(btn('ib', '▶', () => { loadNext(); render(); }, 'Carregar el següent'));
+  if (!b || b.saved || !b.starts.length) w.append(btn('ib', '▶', () => { jumpTo(x); }, 'Passar a aquest bloc'));
   return w;
+}
+
+/* ---------------- durada i densitat de la sessió ---------------- */
+function sesT0() { return S.t0 || S.created; }
+function sesEnd(now) { return S.t1 || now; }
+function hydMs(now) { return (S.pauses || []).reduce((a, p) => a + ((p.b || now) - p.a), 0); }
+const inHyd = () => (S.pauses || []).some(p => !p.b);
+function hydToggle() {
+  S.pauses = S.pauses || []; const now = NOW(), open = S.pauses.find(p => !p.b);
+  if (open) { open.b = now; msg('Fi de la pausa d\'hidratació (' + fmtS(open.b - open.a) + ')'); } else { S.pauses.push({ a: now }); msg('💧 Pausa d\'hidratació'); }
+  saveState(); render();
+}
+const hms = ms => { const t = Math.max(0, Math.round(ms / 1000)), hh = Math.floor(t / 3600), mm = Math.floor(t % 3600 / 60), ss = t % 60; return (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); };
+/** temps nedant de cada nedador: registrat (tocs) + estimat dels blocs sense registrar */
+function density(now) {
+  now = now || NOW();
+  const dur = sesEnd(now) - sesT0(), hyd = hydMs(now), util = Math.max(1, dur - hyd);
+  const out = {};
+  S.presents.forEach(k => out[k] = { reg: 0, est: 0, m: 0, mEst: 0, paceMs: [] });
+  S.blocks.filter(b => b.starts.length && !b.comp).forEach(b => {
+    (b.ks || S.presents).forEach(k => {
+      if (!out[k]) return;
+      const r = res(b, k, now), okT = r.reps.filter(x => x.estat === 'ok' && x.t != null).map(x => x.t);
+      const mean = okT.length ? okT.reduce((a, v) => a + v, 0) / okT.length : null;
+      r.reps.forEach(x => {
+        if (x.t != null && (x.estat === 'ok' || x.estat === 'dubtos')) { out[k].reg += x.t; out[k].m += b.m; out[k].paceMs.push(x.t / b.m); }
+        else if ((x.estat === 'ned' || x.estat === 'sense') && mean) { out[k].reg += mean; out[k].m += b.m; }
+        else if (x.estat === 'pend' && x.dep != null && x.dep < now && b.fi == null) { out[k].reg += now - x.dep; }
+      });
+    });
+  });
+  // blocs del pla sense registrar (escalfament, tornada a la calma…): metres del pla i ritme mitjà del nedador + 15 %
+  const unreg = unregItems().filter(u => (S.unregDone || []).indexOf(u.q.id) >= 0);
+  const done = S.t1 != null;
+  S.presents.forEach(k => {
+    const o = out[k], p = o.paceMs.length ? o.paceMs.reduce((a, v) => a + v, 0) / o.paceMs.length : null;
+    if (done && p) unreg.forEach(u => { o.est += u.m * p * 1.15; o.mEst += u.m; });
+    if (S.stop && S.stop[k] != null) o.stopAt = S.stop[k];
+    o.est = Math.min(o.est, Math.max(0, util - o.reg)); o.swim = o.reg + o.est; o.idle = Math.max(0, util - o.swim); o.dens = o.swim / util;
+  });
+  return { dur: dur, hyd: hyd, util: util, per: out, unreg: unreg };
+}
+/** blocs del pla que no s'han registrat, amb la posició al pla */
+function unregItems() {
+  const q = S.queue || [], out = [];
+  q.forEach((x, i) => { if (!x.id) x.id = 'q' + uid(); if (S.blocks.some(b => b.qref === x.id && b.starts.length)) return; const it = planItem(x.pid); if (it && it.n && it.m) out.push({ q: x, i: x.pos != null ? x.pos : i, it: it, m: it.n * it.m }); });
+  out.sort((a, b) => a.i - b.i);
+  return out;
+}
+function finishSession() {
+  const un = unregItems();
+  if (!un.length) { if (confirm('Finalitzar la sessió? S\'aturarà el rellotge de la sessió i es calcularà la densitat de treball.')) closeSession([]); return; }
+  const q = S.queue || [], lastReg = Math.max(-1, ...q.map((x, i) => S.blocks.some(b => b.qref === x.id && b.starts.length) ? (x.pos != null ? x.pos : i) : -1));
+  const sel = {}; un.forEach(u => sel[u.q.id] = u.i < lastReg);
+  sheet((c, close) => {
+    const draw = () => {
+      c.replaceChildren(); c.append(h('h2', null, '🏁 Finalitzar la sessió'), h('p', 'hint', 'Aquests blocs del pla no s\'han registrat. Marca els que s\'han nedat (escalfament, tornada a la calma…) perquè comptin a la densitat, amb el ritme mitjà de cada nedador + 15 %.'));
+      const L = h('div', 'list');
+      un.forEach(u => { const b = btn('li', (sel[u.q.id] ? '✓ ' : '✕ ') + u.it.nom + (u.q.voltes ? ' · volta ' + u.q.volta : '') + ' · ' + u.m + ' m', () => { sel[u.q.id] = !sel[u.q.id]; draw(); }); if (!sel[u.q.id]) b.style.opacity = '.5'; L.append(b); });
+      c.append(L, btn('bt end', 'Finalitzar', () => { close(); closeSession(un.filter(u => sel[u.q.id]).map(u => u.q.id)); }), btn('bt', 'Encara no', close));
+    };
+    draw();
+  });
+}
+function closeSession(done) {
+  const now = NOW(); if (inHyd()) S.pauses.find(p => !p.b).b = now;
+  S.t1 = now; S.unregDone = done;
+  const d = density(now), rows = S.presents.map(k => {
+    const o = d.per[k];
+    return { data: S.data, ses: S.nom, nom: nm(k), bloc: 'RESUM SESSIÓ', volta: '', rep: '', m: o.m + o.mEst, iv: 'densitat ' + Math.min(100, Math.round(o.dens * 100)) + ' %', off: '', dtap: false,
+      parc: [Math.round(d.dur / 1000), Math.round(d.hyd / 1000), Math.round(o.reg / 1000), Math.round(o.est / 1000)], t: Math.round(o.swim / 1000), des: Math.round(o.idle / 1000),
+      estat: 'resum sessió (durada, hidratació, registrat, estimat)' };
+  });
+  QUEUE.push({ kind: 'res', sid: S.id, bid: 'RESUM', rows: rows }); QUEUE.push({ kind: 'close', sid: S.id }); qSave(); flush();
+  saveState(true); openStats();
+}
+function sesSheet() {
+  sheet((c, close) => {
+    const now = NOW();
+    c.append(h('h2', null, S.nom));
+    c.append(h('p', null, 'Sessió: ' + hms(sesEnd(now) - sesT0()) + ' · hidratació ' + hms(hydMs(now)) + (S.t1 ? ' · acabada ' + new Date(S.t1).toTimeString().slice(0, 5) : '')));
+    if (!S.t1) {
+      c.append(btn('bt ' + (inHyd() ? 'go' : 'pri'), inHyd() ? '▶ Tornem a l\'aigua (fi de la pausa)' : '💧 Pausa d\'hidratació', () => { hydToggle(); close(); }));
+      c.append(btn('bt', '⏱ La sessió ha començat ara', () => { S.t0 = NOW(); saveState(); msg('Rellotge de la sessió a zero'); close(); }));
+      c.append(btn('bt end', '🏁 Finalitzar la sessió', () => { close(); setTimeout(finishSession, 0); }));
+    } else c.append(btn('bt', 'Reobrir la sessió', () => { S.t1 = null; saveState(); close(); }));
+    c.append(btn('bt', 'Tancar', close));
+  });
+}
+function densityBox(c) {
+  const now = NOW(), d = density(now);
+  const box = h('div', 'st');
+  box.append(h('b', null, 'Densitat de la sessió'), h('small', null, 'Durada ' + hms(d.dur) + ' · hidratació ' + hms(d.hyd) + ' · temps útil ' + hms(d.util) + (S.t1 ? '' : ' · (en curs)')));
+  S.presents.forEach(k => {
+    const o = d.per[k], row = h('div', 'sw');
+    row.append(h('b', null, nm(k) + ' · ' + Math.min(100, Math.round(o.dens * 100)) + ' %'));
+    const bar = h('div', 'dbar'), a = h('i', 'sw1'), e = h('i', 'sw2');
+    a.style.width = Math.min(100, o.reg / d.util * 100) + '%'; e.style.width = Math.min(100, o.est / d.util * 100) + '%';
+    bar.append(a, e); row.append(bar);
+    row.append(h('small', null, 'nedant ' + hms(o.swim) + (o.est ? ' (' + hms(o.est) + ' estimat)' : '') + ' · aturat ' + hms(o.idle) + ' · ' + (o.m + o.mEst) + ' m' + (o.mEst ? ' (' + o.mEst + ' sense registrar)' : '')));
+    box.append(row);
+  });
+  box.append(h('small', null, S.t1 ? (d.unreg.length ? 'Blocs nedats sense registrar (' + d.unreg.map(u => u.it.nom.split(' · ')[0]).join(', ') + '): estimats amb el ritme mitjà de cada nedador + 15 %.' : 'Només compten els blocs registrats.') : 'Els blocs sense registrar es compten en prémer «Finalitzar la sessió» (toca el títol de la sessió).'));
+  c.append(box);
 }
 
 /* ---------------- resum i gràfiques de la sessió ---------------- */
@@ -622,7 +748,8 @@ function spark(ts, mean, labels) {
 }
 function openStats() {
   sheet((c, close) => {
-    c.append(h('h2', null, '📊 ' + S.nom), h('p', 'hint', 'Columnes: temps de cada repetició (més alta = més lenta). Línia discontínua: mitjana. En taronja, repeticions al crono B. Només compten els temps vàlids.'));
+    c.append(h('h2', null, '📊 ' + S.nom)); densityBox(c); if (!S.t1) c.append(btn('bt end', '🏁 Finalitzar la sessió', () => { close(); setTimeout(finishSession, 0); }));
+    c.append(h('p', 'hint', 'Columnes: temps de cada repetició (més alta = més lenta). Línia discontínua: mitjana. En taronja, repeticions al crono B. Només compten els temps vàlids.'));
     const tot = {};
     const bl = S.blocks.filter(b => b.starts.length);
     if (!bl.length) c.append(h('p', 'hint', 'Encara no hi ha cap bloc fet.'));
@@ -942,14 +1069,15 @@ function saveBlock(b) {
 function openPlan() {
   sheet((c, close) => {
     const draw = () => {
-      c.replaceChildren(); c.append(h('h2', null, 'Pla del dia'));
+      c.replaceChildren(); c.append(h('h2', null, 'Pla del dia'), h('p', 'hint', 'Toca qualsevol bloc per fer-lo ara, encara que no hagis fet els d\'abans. Els que saltis es queden a la llista.'));
       const L = h('div', 'list');
       S.blocks.forEach((b, i) => { const x = btn('li' + (i === S.cur ? ' cur' : '') + (b.saved ? ' done' : ''), null, () => { S.cur = i; saveState(); close(); }); const t = h('div', 't'); t.append(h('b', null, b.nom), h('small', null, ' ' + modeTxt(b) + (b.saved ? ' · desat' : b.starts.length ? ' · en marxa' : ''))); x.append(t); L.append(x); });
       (S.queue || []).forEach((q, qi) => {
         if (q.done) return; const it = planItem(q.pid); if (!it) return;
         const x = h('div', 'li'), t = h('div', 't');
         t.append(h('b', null, it.nom + (q.voltes ? ' · volta ' + q.volta + '/' + q.voltes : '')), h('small', null, ' ' + [it.tx, it.mat, it.int].filter(Boolean).join(' · ')));
-        x.append(t, btn('ib', '▶', () => { const cur = curB(); if (cur && cur.starts.length && !cur.saved && !confirm('El bloc actual no està desat. Carregar aquest igualment?')) return; S.queue.splice(qi, 1); S.queue.unshift(q); loadNext(); close(); }, 'Fer ara'),
+        t.style.cursor = 'pointer'; t.onclick = () => { if (jumpTo(q)) close(); };
+        x.append(t, btn('ib', '▶', () => { if (jumpTo(q)) close(); }, 'Fer ara'),
           btn('ib', '✕', () => { q.done = true; saveState(); draw(); }, 'Treure'));
         L.append(x);
       });
