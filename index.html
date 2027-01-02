@@ -148,7 +148,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.13';
+const APP_VER = '9.14';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -985,7 +985,7 @@ function openReview(b) {
           const td = h('td', 'c');
           if (x.estat === 'ok') td.textContent = fmt(x.t).replace(/^0:/, '') + (E9.cronoAt(b, k, x.i) === 'B' ? ' ᴮ' : '');
           else if (x.estat === 'dubtos') { td.textContent = fmt(x.t).replace(/^0:/, '') + ' !'; td.className = 'c bad'; }
-          else if (x.estat === 'ned') { td.textContent = 'nedada'; td.className = 'c no'; }
+          else if (x.estat === 'ned') { td.textContent = x.parcDist && x.parcs.length ? x.parcDist + ' m: ' + fmt(x.parcs[0].acc).replace(/^0:/, '') : 'nedada'; td.className = 'c no'; }
           else if (x.estat === 'sense') { td.textContent = '? s/t'; td.className = 'c dub'; }
           else if (x.estat === 'nosurt') { td.textContent = 'no surt'; td.className = 'c no'; }
           else if (x.estat === 'ret') { td.textContent = 'retirat'; td.className = 'c no'; }
@@ -1005,12 +1005,16 @@ function openReview(b) {
           d.append(h('b', null, nm(q.k) + ', rep ' + (q.bad.i + 1) + ': ' + fmt(q.bad.t) + ' en ' + b.m + ' m' + (q.bad.extra ? ' (tocs de més)' : '')));
           const r = h('div', 'row');
           r.append(btn('bt', 'És correcte', () => { mark(b, q.k, q.bad.i, 'ok'); draw(); }), btn('bt', 'Esborrar temps', () => { mark(b, q.k, q.bad.i, 'del'); draw(); }));
+          const ds = parcOpts(b.m);
+          if (ds.length) { const pr = h('div', 'pcs'); pr.append(h('span', null, 'És un parcial de')); ds.forEach(v => pr.append(btn('chip sm', v + ' m', () => { mark(b, q.k, q.bad.i, 'p' + v); draw(); }))); d.append(pr); }
           d.append(r);
         } else {
           d.append(h('b', null, nm(q.k) + ': sense temps a la ' + q.reps.map(i => i + 1).join(', ')));
           const r = h('div', 'row');
           r.append(btn('bt go', 'Nedades', () => { q.reps.forEach(i => mark(b, q.k, i, 'ned')); draw(); }), btn('bt', 'No nedades', () => { q.reps.forEach(i => mark(b, q.k, i, 'no')); draw(); }));
+          const rr = res(b, q.k), wt = q.reps.filter(i => rr.reps[i] && (rr.reps[i].taps.length || rr.reps[i].depTap));
           d.append(r);
+          if (wt.length && parcOpts(b.m).length) { const pr = h('div', 'pcs'); pr.append(h('span', null, 'Els tocs eren parcials de')); parcOpts(b.m).forEach(v => pr.append(btn('chip sm', v + ' m', () => { wt.forEach(i => mark(b, q.k, i, 'p' + v)); draw(); }))); d.append(pr); }
         }
         c.append(d);
       });
@@ -1028,6 +1032,7 @@ function discardBlock(b) {
   b.starts = []; b.fi = null; b.man = {}; b.nosurt = {}; b.ret = {}; b.saved = false; UNDO = [];
   saveState(); msg('Bloc descartat: el pots tornar a fer');
 }
+function parcOpts(m) { return [25, 50, 100, 200].filter(v => v < m && m % v === 0); }
 function mark(b, k, i, v) { b.man[k] = b.man[k] || {}; b.man[k][i] = v; saveState(); }
 function cellMenu(b, k, x, redraw) {
   sheet((c, close) => {
@@ -1037,6 +1042,7 @@ function cellMenu(b, k, x, redraw) {
     const opt = (t, f) => w.append(btn('li', t, () => { f(); s2(); }));
     const s2 = () => { close(); setTimeout(() => { document.querySelectorAll('.sheet').forEach(s => s.remove()); openReview(b); }, 0); };
     if (x.t != null) { opt('✓ El temps és correcte', () => mark(b, k, x.i, 'ok')); opt('Esborrar el temps (queda sense temps)', () => mark(b, k, x.i, 'del')); }
+    parcOpts(b.m).forEach(v => opt('Els tocs són parcials de ' + v + ' m', () => mark(b, k, x.i, 'p' + v)));
     opt('Nedada, sense temps', () => mark(b, k, x.i, 'ned'));
     opt('No nedada', () => mark(b, k, x.i, 'no'));
     if (x.taps.length) opt('Anul·lar els tocs d\'aquesta rep', () => { x.taps.forEach(ts => { const t = S.taps.find(y => y.b === b.id && y.k === k && y.ts === ts && !y.del); if (t) { t.del = true; qTap(t); } }); });
@@ -1054,9 +1060,9 @@ function saveBlock(b) {
       rows.push({ data: S.data, ses: S.nom, nom: nm(k), bloc: b.nom, volta: b.volta || '', rep: x.i + 1,
         m: (ok || x.estat === 'dubtos' || x.estat === 'ned') ? b.m : 0, iv: (E9.cronoAt(b, k, x.i) === 'B' ? 'B ' : '') + (b.mode === 'cicle' ? (E9.cronoAt(b, k, x.i) === 'B' ? b.crB.iv : b.iv) / 1000 : (b.mode === 'descans' ? 'D/' + b.rest / 1000 : '')),
         off: (x.depT != null ? Math.round((x.depT - (E9.planBase(b, k, x.i) || x.depT)) / 100) / 10 : E9.offAt(b, k, x.i) / 1000), dtap: x.depT != null,
-        parc: ok ? x.parcs.map(p => Math.round(p.acc / 10) / 100) : [], t: ok ? Math.round(x.t / 10) / 100 : null,
+        parc: (ok || x.parcDist) ? x.parcs.map(p => Math.round(p.acc / 10) / 100) : [], t: ok ? Math.round(x.t / 10) / 100 : null,
         des: ok && x.des != null ? Math.round(x.des / 10) / 100 : null,
-        estat: { ok: 'vàlid', dubtos: 'dubtós', sense: 'dubtós (sense temps)', ned: 'nedada sense temps', nosurt: 'no surt', ret: 'retirat', pend: 'pendent' }[x.estat] });
+        estat: { ok: 'vàlid', dubtos: 'dubtós', sense: 'dubtós (sense temps)', ned: 'nedada sense temps', nosurt: 'no surt', ret: 'retirat', pend: 'pendent' }[x.estat] + (x.parcDist ? ' · parcials c/' + x.parcDist : '') });
     });
   });
   b.saved = true; b.fi = b.fi || NOW();

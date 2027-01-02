@@ -5,6 +5,7 @@
   const WIN = { 25: 8000, 50: 15000, 100: 30000 };
   const minT = m => MIN_T[m] || m * 500;
   const depWin = m => Math.min(WIN[m] || Math.max(8000, m * 300), minT(m) * 0.8);
+  const depWinX = m => Math.min(10000, depWin(m));   // una sortida tardana és de pocs segons; més enllà és un parcial
 
   /** desfasament (ms) del nedador k a la repetició i */
   function offAt(b, k, i) {
@@ -101,7 +102,7 @@
       if (r.skip && cand + 1 < n && reps[cand + 1].plan != null) r = reps[cand + 1];
       if (!r.taps.length && r.depT == null && r.plan != null) {
         const dt = t - r.plan;
-        if (det || (b.dtap && dt > -3000 && dt < depWin(m))) { r.depT = t; return; }
+        if (det || (b.dtap && dt > -3000 && dt < depWinX(m))) { r.depT = t; r.depTap = true; return; }
       }
       r.taps.push(t);
     });
@@ -115,13 +116,19 @@
     let prevArr = null, arrivals = 0;
     const n = reps.length;
     reps.forEach((r, i) => {
+      const pm0 = typeof man[i] === 'string' && /^p\d+$/.test(man[i]);
+      if (pm0 && r.depTap && r.depT != null) { r.taps.unshift(r.depT); r.depT = null; r.depTap = false; }   // el toc pres com a sortida era un parcial
       r.dep = r.depT != null ? r.depT : r.plan;
       const nextStarted = i + 1 < n && reps[i + 1].plan != null && now >= reps[i + 1].plan;
       const done = repDone(b, r, q);
       r.closed = b.fi != null || nextStarted || done;
       let arr = null, parc = [];
+      // correcció a la revisió: «els tocs són parcials de X m» (man = 'p25', 'p50'…)
+      const pm = typeof man[i] === 'string' && /^p\d+$/.test(man[i]) ? +man[i].slice(1) : 0;
+      r.parcDist = pm || null;
       if (r.taps.length) {
-        if (done || r.closed) { arr = r.taps[r.taps.length - 1]; parc = r.taps.slice(0, -1); }
+        if (pm) { const ia = Math.round(b.m / pm) - 1; if (r.taps.length > ia && ia >= 0) { arr = r.taps[ia]; parc = r.taps.slice(0, ia); } else parc = r.taps.slice(); }
+        else if (done || r.closed) { arr = r.taps[r.taps.length - 1]; parc = r.taps.slice(0, -1); }
         else parc = r.taps.slice();
       }
       r.arr = arr;
@@ -133,9 +140,9 @@
       else if ((ns[i] || man[i] === 'no' || r.skip) && !r.taps.length) r.estat = 'nosurt';
       else if (r.t != null) {
         if (man[i] === 'del') { r.estat = 'sense'; r.t = null; }
-        else r.estat = man[i] === 'ok' ? 'ok' : ((r.t < minT(b.m) || r.extra > 0) ? 'dubtos' : 'ok');
+        else r.estat = (man[i] === 'ok' || pm) ? 'ok' : ((r.t < minT(b.m) || r.extra > 0) ? 'dubtos' : 'ok');
       }
-      else if (r.closed && r.plan != null) r.estat = man[i] === 'ned' ? 'ned' : 'sense';
+      else if (r.closed && r.plan != null) r.estat = (man[i] === 'ned' || pm) ? 'ned' : 'sense';
       else r.estat = 'pend';
       if (r.estat === 'ok' || r.estat === 'dubtos') arrivals++;
       if (arr != null) prevArr = arr;
