@@ -62,7 +62,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .big.neg{color:#fde68a}
 .info{background:#13223a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:3px}.info b{color:#93c5fd}
 .olist{display:flex;flex-direction:column;gap:6px}
-.ohdr{font-size:12px;font-weight:700;color:var(--mut);padding:6px 2px 0}
+.ohdr{font-size:12px;font-weight:700;color:var(--mut);padding:6px 2px 0;display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.ib.oar{min-width:42px;width:42px;height:42px;padding:0;font-size:16px}
 .oi{display:flex;align-items:center;gap:10px;background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:0 0 0 12px;height:54px}
 .oi b{flex:1;font-size:16px}.ooff{min-width:34px;font-weight:700;color:#93c5fd}
 .ohand{width:60px;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--mut);touch-action:none;border-left:1px solid var(--line)}
@@ -147,7 +148,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.12';
+const APP_VER = '9.13';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -1109,28 +1110,39 @@ function openOrder() {
   S.presents.forEach(k => { if (!lanes.some(l => l.indexOf(k) >= 0)) (lanes[lanes.length - 1] = lanes[lanes.length - 1] || []).push(k); });
   if (!lanes.length) lanes.push([]);
   sheet((c, close) => {
-    c.append(h('h2', null, '⇅ Ordre de sortida'), h('p', 'hint', 'Arrossega cada nedador per ≡ fins al seu lloc (també a un altre carril). El desfasament es calcula sol.'));
+    c.append(h('h2', null, '⇅ Ordre de sortida'), h('p', 'hint', 'Mou cada nedador amb ▲ ▼ o arrossegant-lo per ≡ (també a un altre carril). El desfasament es calcula sol. Amb ✕ treus un carril.'));
     const gc = h('div'); c.append(gc);
     const L = h('div', 'olist');
     const labels = () => { let pos = 0; [...L.children].forEach(x => { if (x.classList.contains('ohdr')) pos = 0; else { x.querySelector('.ooff').textContent = pos ? '+' + pos * gap : '0'; pos++; } }); };
     const drawGap = () => { gc.replaceChildren(chips([[0, 'Junts'], [5, 'Cada 5 s'], [10, '10 s'], [15, '15 s']], gap, v => { gap = v; drawGap(); labels(); })); };
     c.append(L);
-    const hdr = i => h('div', 'ohdr', 'CARRIL ' + (i + 1));
+    const renum = () => { [...L.querySelectorAll('.ohdr')].forEach((x, i) => { x.querySelector('span').textContent = 'CARRIL ' + (i + 1); x.querySelector('button').hidden = i === 0; }); labels(); };
+    const hdr = i => {
+      const d = h('div', 'ohdr'); d.append(h('span', null, 'CARRIL ' + (i + 1)));
+      const x = btn('ib x', '✕', () => { d.remove(); renum(); msg('Carril tret: els seus nedadors passen al carril d\'abans'); }, 'Treure carril'); x.hidden = i === 0; d.append(x);
+      return d;
+    };
+    const mv = (d, dir) => {
+      if (dir < 0) { const p = d.previousElementSibling; if (!p || p === L.firstElementChild) return; L.insertBefore(d, p); }
+      else { const n = d.nextElementSibling; if (!n) return; L.insertBefore(n, d); }
+      buzz(10); labels();
+    };
     const item = k => {
       const d = h('div', 'oi'); d.dataset.k = k;
       const off = h('span', 'ooff'), hd = h('span', 'ohand', '≡');
-      d.append(off, h('b', null, nm(k)), hd);
+      d.append(off, h('b', null, nm(k)), btn('ib oar', '▲', () => mv(d, -1), 'Amunt'), btn('ib oar', '▼', () => mv(d, 1), 'Avall'), hd);
       hd.addEventListener('pointerdown', e => {
-        e.preventDefault(); try { hd.setPointerCapture(e.pointerId); } catch (x) {} d.classList.add('drag');
-        const mv = ev => {
+        e.preventDefault(); d.classList.add('drag');
+        const move = ev => {
+          ev.preventDefault();
           const y = ev.clientY, kids = [...L.children].filter(x => x !== d);
           let before = null; for (const x of kids) { const r = x.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = x; break; } }
           if (before === kids[0]) before = kids[1] || null;
-          if (before) L.insertBefore(d, before); else L.append(d);
+          if (before) { if (d.nextElementSibling !== before) L.insertBefore(d, before); } else if (L.lastElementChild !== d) L.append(d);
           labels();
         };
-        const up = () => { d.classList.remove('drag'); hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); buzz(10); labels(); };
-        hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+        const up = () => { d.classList.remove('drag'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); buzz(10); labels(); };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       });
       return d;
     };
@@ -1138,7 +1150,7 @@ function openOrder() {
     lanes.forEach((l, i) => { L.append(hdr(i)); l.forEach(k => L.append(item(k))); });
     drawGap(); labels();
     const r1 = h('div', 'row');
-    r1.append(btn('bt', '＋ Carril', () => { L.append(hdr(L.querySelectorAll('.ohdr').length)); }), btn('bt', '＋ Nedador', () => { close(); openGuest(); }));
+    r1.append(btn('bt', '＋ Carril', () => { L.append(hdr(L.querySelectorAll('.ohdr').length)); renum(); }), btn('bt', '＋ Nedador', () => { close(); openGuest(); }));
     c.append(r1);
     const b = curB(), run = b && b.starts.length && b.fi == null;
     if (run) c.append(h('p', 'hint', 'El bloc està en marxa: el nou desfasament compta des de la pròxima sortida de cadascú, i les caselles es recol·loquen al bloc següent, perquè no es moguin mentre toques.'));
