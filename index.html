@@ -71,6 +71,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dbar{display:flex;height:10px;border-radius:5px;background:#3a2a0e;overflow:hidden;margin:3px 0}.dbar i{display:block;height:100%}.dbar .sw1{background:#22c55e}.dbar .sw2{background:#86efac;opacity:.6}
 #sesclk.hyd{color:#7dd3fc}
 .nx .info{margin-top:6px}
+.pcrow{display:flex;gap:8px;align-items:flex-start}.pcrow .pcs{flex:1;min-width:0}.tvcol{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}.tvcol .chip{min-width:74px}
 .pcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
 .crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
 .crnum.lapmode{color:#fde68a}
@@ -148,7 +149,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.14';
+const APP_VER = '9.15';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -462,11 +463,11 @@ function renderBlock() {
   if (S.openInfo) bk.append(infoBox(b.info || { mat: b.mat }, b.ronda));
   if (b.ronda) bk.append(h('div', 'ronda', b.ronda));
   if (!b.comp && b.m >= 50) {
-    const pc = h('div', 'pcs'); pc.append(h('span', null, 'Parcials'));
+    const row = h('div', 'pcrow'), pc = h('div', 'pcs'); pc.append(h('span', null, 'Parcials'));
     [[0, 'auto'], [25, '25'], [50, '50'], [100, '100']].filter(x => !x[0] || x[0] < b.m).forEach(([v, t]) => { const x = btn('chip sm', t, () => { b.parc = v; saveState(); render(); }); x.setAttribute('aria-pressed', String((b.parc || 0) === v)); pc.append(x); });
-    const sp = h('span'); sp.style.flex = '1'; pc.append(sp);
-    [['T', 'Total'], ['L', 'Volta']].forEach(([v, t]) => { const x = btn('chip sm', t, () => { TMODE = v; localStorage.setItem('r9_tmode', v); render(); }); x.setAttribute('aria-pressed', String(TMODE === v)); pc.append(x); });
-    bk.append(pc);
+    const tv = h('div', 'tvcol');
+    [['T', 'Total'], ['L', 'Volta']].forEach(([v, t]) => { const x = btn('chip sm', t, () => { TMODE = v; localStorage.setItem('r9_tmode', v); render(); }); x.setAttribute('aria-pressed', String(TMODE === v)); tv.append(x); });
+    row.append(pc, tv); bk.append(row);
   }
   const ck = h('div', 'clk'), big = h('div', 'big', '0:00,00'); big.id = 'bigclk';
   const rp = h('div', 'rp'), rb = h('b'), rs = h('span'); rb.id = 'repn'; rs.id = 'nextdep'; rp.append(rb, rs);
@@ -593,7 +594,13 @@ function renderTiles() {
     const r = res(b, k, now), l = E9.live(b, r, now, stopped);
     const off = E9.offAt(b, k, 1e9) || (b.offs ? 0 : defaultOff(b, k));
     T.off.textContent = b.lanes && b.lanes[k] != null ? 'carril ' + b.lanes[k] : (off ? '+' + sec(off) : '0');
-    T.cnt.textContent = r.arrivals + '/' + r.reps.length;
+    if (b.mode === 'continu' || r.reps.length === 1) {
+      const r0 = r.reps[0], nl = r0 ? r0.parcs.length + (r0.arr != null ? 1 : 0) : 0, tot = b.parc ? Math.round(b.m / b.parc) : 0;
+      T.cnt.textContent = nl ? (tot ? nl + '/' + tot : nl) + (b.parc ? ' × ' + b.parc : ' tocs') : '';
+    } else {
+      const cur = l.kind === 'run' ? l.rep + 1 : r.arrivals;
+      T.cnt.textContent = (l.kind === 'run' ? 'rep ' : '') + cur + '/' + r.reps.length;
+    }
     const runR = l.kind === 'run' ? r.reps[l.rep] : null;
     const lateW = l.kind === 'wait' && r.reps.some(x => x.skip && !x.taps.length && x.depT == null && x.plan != null && x.plan <= now);
     T.el.className = 'tile ' + (l.kind === 'idle' ? '' : l.kind) + (bActive(b) ? (curCrono(b, k) === 'B' ? ' cB' : ' cA') : '') + (runR && runR.depT != null ? ' dep' : '') + (lateW ? ' late' : '');
@@ -1122,11 +1129,22 @@ function openOrder() {
     const labels = () => { let pos = 0; [...L.children].forEach(x => { if (x.classList.contains('ohdr')) pos = 0; else { x.querySelector('.ooff').textContent = pos ? '+' + pos * gap : '0'; pos++; } }); };
     const drawGap = () => { gc.replaceChildren(chips([[0, 'Junts'], [5, 'Cada 5 s'], [10, '10 s'], [15, '15 s']], gap, v => { gap = v; drawGap(); labels(); })); };
     c.append(L);
-    const renum = () => { [...L.querySelectorAll('.ohdr')].forEach((x, i) => { x.querySelector('span').textContent = 'CARRIL ' + (i + 1); x.querySelector('button').hidden = i === 0; }); labels(); };
+    const renum = () => { [...L.querySelectorAll('.ohdr')].forEach((x, i) => { x.querySelector('span').textContent = 'CARRIL ' + (i + 1); x.querySelector('button[aria-label="Treure carril"]').hidden = i === 0; }); labels(); };
     const hdr = i => {
       const d = h('div', 'ohdr'); d.append(h('span', null, 'CARRIL ' + (i + 1)));
-      const x = btn('ib x', '✕', () => { d.remove(); renum(); msg('Carril tret: els seus nedadors passen al carril d\'abans'); }, 'Treure carril'); x.hidden = i === 0; d.append(x);
+      const x = btn('ib x', '✕', () => { d.remove(); renum(); msg('Carril tret: els seus nedadors passen al carril d\'abans'); }, 'Treure carril'); x.hidden = i === 0;
+      const gr = h('div', 'row'); gr.style.cssText = 'flex:0 0 auto;gap:6px';
+      gr.append(btn('ib oar', '▲', () => moveLane(d, -1), 'Pujar carril'), btn('ib oar', '▼', () => moveLane(d, 1), 'Baixar carril'), x); d.append(gr);
       return d;
+    };
+    // un carril és la capçalera i els nedadors fins a la capçalera següent
+    const laneEls = hd => { const out = [hd]; let n = hd.nextElementSibling; while (n && !n.classList.contains('ohdr')) { out.push(n); n = n.nextElementSibling; } return out; };
+    const moveLane = (hd, dir) => {
+      const hs = [...L.querySelectorAll('.ohdr')], i = hs.indexOf(hd), j = i + dir; if (j < 0 || j >= hs.length) return;
+      const a = laneEls(hs[Math.min(i, j)]), b2 = laneEls(hs[Math.max(i, j)]);
+      const ref = b2[b2.length - 1].nextElementSibling;
+      b2.forEach(e => L.insertBefore(e, a[0])); if (ref) a.forEach(e => L.insertBefore(e, ref)); else a.forEach(e => L.append(e));
+      renum(); buzz(10);
     };
     const mv = (d, dir) => {
       if (dir < 0) { const p = d.previousElementSibling; if (!p || p === L.firstElementChild) return; L.insertBefore(d, p); }
