@@ -61,6 +61,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bti{background:none;border:0;padding:0;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .big.neg{color:#fde68a}
 .info{background:#13223a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:3px}.info b{color:#93c5fd}
+.olist{display:flex;flex-direction:column;gap:6px}
+.ohdr{font-size:12px;font-weight:700;color:var(--mut);padding:6px 2px 0}
+.oi{display:flex;align-items:center;gap:10px;background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:0 0 0 12px;height:54px}
+.oi b{flex:1;font-size:16px}.ooff{min-width:34px;font-weight:700;color:#93c5fd}
+.ohand{width:60px;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--mut);touch-action:none;border-left:1px solid var(--line)}
+.oi.drag{border-color:var(--blue);background:#1e3a66;box-shadow:0 6px 18px #0009}
 .nx .info{margin-top:6px}
 .pcs{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.pcs span{margin-right:2px}
 .crmode{display:flex;gap:6px;justify-content:center}.chip.sm{min-height:32px;font-size:13px;padding:0 10px}
@@ -111,7 +117,7 @@ table.laps td.fast{color:#4ade80;font-weight:700}table.laps td.slow{color:#f8717
 .foot{display:flex;gap:6px}.foot .bt{height:46px;font-size:14px;font-weight:600}
 .msg{position:fixed;left:50%;top:8px;transform:translateX(-50%);max-width:92%;background:#111827;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;z-index:50;pointer-events:none;box-shadow:0 6px 20px #0008}
 .sheet{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center}
-.sheet>div>*{flex-shrink:0}
+.sheet>div>*{flex-shrink:0}.sheet>div>.bt{flex:0 0 auto;min-height:50px}
 .sheet>div{background:var(--card);width:100%;max-width:820px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
 .sheet h2{margin:0;font-size:19px}.sheet h3{margin:6px 0 0;font-size:12px;color:var(--mut);letter-spacing:.03em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -139,7 +145,7 @@ input.in{height:44px;border-radius:10px;border:1px solid var(--line);background:
 <script src="engine.js"></script>
 <script>
 'use strict';
-const APP_VER = '9.9';
+const APP_VER = '9.10';
 const $ = s => document.querySelector(s);
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(cls, txt, fn, aria) { const b = h('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -234,7 +240,8 @@ function laneOrder(b) {
     const ks = l.filter(k => S.presents.indexOf(k) >= 0);
     if (!b || !b.offs) return ks;
     const frozen = b.order && b.order.filter(k => ks.indexOf(k) >= 0);
-    return frozen && frozen.length === ks.length ? frozen : ks.slice().sort((x, y) => E9.offAt(b, x, 1e9) - E9.offAt(b, y, 1e9) || ks.indexOf(x) - ks.indexOf(y));
+    if (frozen && frozen.length) return frozen.concat(ks.filter(k => frozen.indexOf(k) < 0));   // en marxa: les caselles no es mouen mai sota el dit
+    return ks.slice().sort((x, y) => E9.offAt(b, x, 1e9) - E9.offAt(b, y, 1e9) || ks.indexOf(x) - ks.indexOf(y));
   });
 }
 function reorderNow(b) { b.order = null; b.order = [].concat(...laneOrder(b)); }
@@ -417,7 +424,7 @@ function render() {
   const nx = nextInfo(); if (nx) app.append(nx);
   const f = h('div', 'foot');
   if (S.comp) f.append(btn('bt', '↶ Desfer', undo), btn('bt', '⇄ Oficial', openCompare), btn('bt', 'Proves', openPlan));
-  else f.append(btn('bt', '↶ Desfer', undo), btn('bt', '＋ Nedador', openGuest), btn('bt', 'Pla del dia', openPlan));
+  else f.append(btn('bt', '↶ Desfer', undo), btn('bt', '⇅ Ordre', openOrder), btn('bt', 'Pla del dia', openPlan));
   app.append(f);
 }
 function modeTxt(b) {
@@ -819,8 +826,8 @@ function setOff(b, k, ms, scope, r) {
   b.offs[k] = list;
   S.off = S.off || {}; if (scope !== 'one') S.off[k] = ms;
   UNDO.push({ t: 'off', b: b.id, k: k, prev: prev, prevS: prevS });
-  saveState(); msg(nm(k) + ': desfasament ' + (ms ? '+' + sec(ms) + ' s' : '0'));
-  scheduleReorder(b);
+  saveState(); msg(nm(k) + ': desfasament ' + (ms ? '+' + sec(ms) + ' s' : '0') + (b.starts.length && b.fi == null ? ' · les caselles no es mouen fins al bloc següent' : ''), 2500);
+  if (!b.starts.length) { b.order = null; }
 }
 let reoT = null;
 function scheduleReorder(b) {
@@ -967,6 +974,67 @@ function openPlan() {
     saveState(); document.querySelectorAll('.sheet').forEach(s => s.remove()); openPlan();
   }
 }
+/** ordre de sortida: arrossegar cada nedador (≡) al seu lloc; el desfasament surt sol */
+function openOrder() {
+  let gap = S.gap != null ? S.gap : 5;
+  const lanes = S.lanes.map(l => l.filter(k => S.presents.indexOf(k) >= 0));
+  S.presents.forEach(k => { if (!lanes.some(l => l.indexOf(k) >= 0)) (lanes[lanes.length - 1] = lanes[lanes.length - 1] || []).push(k); });
+  if (!lanes.length) lanes.push([]);
+  sheet((c, close) => {
+    c.append(h('h2', null, '⇅ Ordre de sortida'), h('p', 'hint', 'Arrossega cada nedador per ≡ fins al seu lloc (també a un altre carril). El desfasament es calcula sol.'));
+    const gc = h('div'); c.append(gc);
+    const L = h('div', 'olist');
+    const labels = () => { let pos = 0; [...L.children].forEach(x => { if (x.classList.contains('ohdr')) pos = 0; else { x.querySelector('.ooff').textContent = pos ? '+' + pos * gap : '0'; pos++; } }); };
+    const drawGap = () => { gc.replaceChildren(chips([[0, 'Junts'], [5, 'Cada 5 s'], [10, '10 s'], [15, '15 s']], gap, v => { gap = v; drawGap(); labels(); })); };
+    c.append(L);
+    const hdr = i => h('div', 'ohdr', 'CARRIL ' + (i + 1));
+    const item = k => {
+      const d = h('div', 'oi'); d.dataset.k = k;
+      const off = h('span', 'ooff'), hd = h('span', 'ohand', '≡');
+      d.append(off, h('b', null, nm(k)), hd);
+      hd.addEventListener('pointerdown', e => {
+        e.preventDefault(); try { hd.setPointerCapture(e.pointerId); } catch (x) {} d.classList.add('drag');
+        const mv = ev => {
+          const y = ev.clientY, kids = [...L.children].filter(x => x !== d);
+          let before = null; for (const x of kids) { const r = x.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = x; break; } }
+          if (before === kids[0]) before = kids[1] || null;
+          if (before) L.insertBefore(d, before); else L.append(d);
+          labels();
+        };
+        const up = () => { d.classList.remove('drag'); hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); buzz(10); labels(); };
+        hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+      });
+      return d;
+    };
+    const read = () => { const out = []; [...L.children].forEach(x => { if (x.classList.contains('ohdr')) out.push([]); else out[out.length - 1].push(x.dataset.k); }); return out; };
+    lanes.forEach((l, i) => { L.append(hdr(i)); l.forEach(k => L.append(item(k))); });
+    drawGap(); labels();
+    const r1 = h('div', 'row');
+    r1.append(btn('bt', '＋ Carril', () => { L.append(hdr(L.querySelectorAll('.ohdr').length)); }), btn('bt', '＋ Nedador', () => { close(); openGuest(); }));
+    c.append(r1);
+    const b = curB(), run = b && b.starts.length && b.fi == null;
+    if (run) c.append(h('p', 'hint', 'El bloc està en marxa: el nou desfasament compta des de la pròxima sortida de cadascú, i les caselles es recol·loquen al bloc següent, perquè no es moguin mentre toques.'));
+    c.append(btn('bt go', 'Fet', () => { applyOrder(read(), gap); close(); }));
+  });
+}
+function applyOrder(lanes, gap) {
+  const L = lanes.filter(l => l.length); if (!L.length) return;
+  S.lanes = L; S.gap = gap; S.off = {};
+  const b = curB();
+  if (b && !b.comp) {
+    b.gap = gap;
+    if (!b.starts.length) { b.offs = null; b.order = null; }
+    else if (b.fi == null) {
+      ensureOffs(b); const now = NOW();
+      L.forEach(l => l.forEach((k, pos) => {
+        const r = res(b, k, now), g = r.reps.findIndex(x => !x.taps.length && x.depT == null && (x.plan == null || x.plan > now) && x.estat !== 'nosurt');
+        if (g < 0 || (b.mode === 'descans' && g > 0) || b.mode === 'continu') return;
+        b.offs[k] = (b.offs[k] || []).filter(e => e.from < g); b.offs[k].push({ from: g, ms: pos * gap * 1000 });
+      }));
+    }
+  }
+  saveState(); render(); msg('Ordre de sortida desat');
+}
 function openGuest() {
   sheet((c, close) => {
     c.append(h('h2', null, 'Afegir nedador'));
@@ -983,7 +1051,7 @@ function openGuest() {
 }
 function addPresent(k) {
   S.presents.push(k); (S.lanes[0] = S.lanes[0] || []).push(k);
-  const b = curB(); if (b && b.offs) { b.offs[k] = [{ from: 0, ms: defaultOff(b, k) }]; reorderNow(b); }
+  const b = curB(); if (b && b.offs) { b.offs[k] = [{ from: 0, ms: defaultOff(b, k) }]; if (b.order) b.order.push(k); }
   saveState();
 }
 
